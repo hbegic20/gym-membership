@@ -1,0 +1,35 @@
+# apps/web (Next.js 16, App Router)
+
+## Routes
+Route paths are English and the same in both languages (no locale prefix; the language comes from the user's preference).
+- `src/app/(public)` /join (register), /login, /install
+- `src/app/(member)/app` member PWA: /app (home), /app/check-in, /app/activity, /app/membership, /app/profile
+- `src/app/(reception)/reception` desk PC, /reception/screen (entrance TV), /reception/tablet
+- `src/app/(owner)/admin` owner app: members, members/[id], payments, registrations, check-in, plans, staff, settings, assistant
+Middleware protects each group by role. Members can never reach `/admin` or `/reception`.
+
+## Structure
+- `src/features/<domain>/` components, hooks and queries that belong together (members, payments, checkin, registration…). Pages in `app/` stay thin: they compose features.
+- `src/lib/api/` generated client (do not edit by hand; run `pnpm --filter web gen:api`).
+- UI components come from `@gym/ui`. Don't restyle them per page; add a variant in `packages/ui` if needed.
+
+## Conventions
+- Server data: TanStack Query hooks named `useMembers`, `useRecordPayment`… in `features/*/api.ts`. Mutations invalidate the affected queries.
+- Forms: React Hook Form + `zodResolver(<shared schema>)`. Every input has a visible label; errors come from the schema.
+- Styling: Tailwind with design-system tokens only (source: `docs/design-system/tokens.json`) (`bg-surface`, `text-muted`, `border-border`, `rounded-lg`). No hex colours, no arbitrary values unless the design system lacks a token (then add the token).
+- Theme: next-themes with `data-theme` (system / light / dark). Check every new screen in both themes.
+- Text: next-intl with `messages/bs.json` and `messages/en.json`, always both, same keys. Use `useTranslations()` / `getTranslations()`; never hard-code text, including `aria-label`, `alt`, `title` and placeholders. Status words and formats exactly as in the design system README for each language.
+- Language switch: `<LanguageSwitch>` in the member profile, staff menu and owner settings; it saves `users.locale` and the cookie.
+- Layouts must survive English and Bosnian text lengths (Bosnian is often 20–30% longer): no fixed-width buttons or labels.
+- Statuses always render with `<StatusBadge>` (dot + word), never colour alone.
+- Touch targets ≥ 44px. Member screens must work at 360px wide. Reception must fit 1366×768 with no scrolling and keep the scan field focused.
+- Destructive actions go through `<ConfirmDialog>`; money actions require a reason.
+
+## PWA and offline
+- Serwist service worker caches the app shell. The member QR is computed on the device (TOTP, 30 s) from the stored secret.
+- Reception: `useScanner()` treats fast keyboard input ending in Enter as a scan. Offline scans go to IndexedDB and sync via `POST /checkins/sync`.
+
+## Testing
+- Component tests with Vitest + Testing Library for logic-heavy components.
+- Playwright e2e for: register → activate → scan; payment → shift close; role protection. Run the main flows in both `bs` and `en`, and axe on each page.
+- A unit test checks that `bs.json` and `en.json` have exactly the same keys.
