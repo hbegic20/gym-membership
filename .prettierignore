@@ -1,0 +1,17 @@
+node_modules
+.pnpm-store
+dist
+build
+.next
+out
+.turbo
+coverage
+playwright-report
+test-results
+pnpm-lock.yaml
+packages/db/migrations
+apps/web/src/lib/api
+docs/design-system/tokens.json
+*.md
+.claude
+.mcp.json
