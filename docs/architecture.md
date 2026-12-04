@@ -99,6 +99,7 @@ sequenceDiagram
 - **Controller:** HTTP only. Zod validation, role guard, calls the service.
 - **Service:** business rules; multi-step changes in one transaction.
 - **Repository:** Drizzle queries only, always filtered by `org_id` from the request context.
+- **Request context:** `nestjs-cls` holds `orgId`, `userId`, `role` per request and per job ([ADR 0003](adr/0003-request-context-with-nestjs-cls.md)). Before login the gym comes from its slug (`/join?gym=bugojno-fit`), after login from the session, for devices from the device token ([ADR 0002](adr/0002-find-gym-by-slug.md)).
 - **Auth and roles:** HTTP-only session cookie; `@Roles(...)` on staff routes; members only reach `/me/*`; devices use a device token limited to check-in routes.
 - **Errors:** `{ code, message, details }`; codes like `MEMBERSHIP_EXPIRED` are translated by the web app into Bosnian or English. The API never returns UI text.
 
@@ -108,7 +109,7 @@ REST under `/api/v1`, OpenAPI at `/api/docs`, client generated for the web app. 
 
 | Area | Endpoints | Who |
 | --- | --- | --- |
-| Auth | `POST /auth/email-code` · `POST /auth/verify` · `POST /auth/logout` | everyone |
+| Auth | Better Auth routes under `/api/auth/*` with the email OTP plugin: send code, sign in with code, sign out ([ADR 0004](adr/0004-better-auth-uses-our-users-table.md)) | everyone |
 | Registration | `POST /register` · `GET /registrations?status=pending` · `POST /registrations/:id/activate` · `POST /registrations/:id/reject` | public / staff |
 | Members | `GET /members?status=&q=` · `POST /members` · `GET/PATCH /members/:id` · `POST /members/:id/freeze` · `POST /members/:id/photo` | staff |
 | Plans | `GET /plans` (staff) · `POST /plans` · `PATCH /plans/:id` (owner) | staff / owner |

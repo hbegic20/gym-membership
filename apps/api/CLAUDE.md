@@ -16,7 +16,7 @@ Existing modules: auth, orgs, staff, members, plans, memberships, payments, cred
 - Routes: `/api/v1/<plural-noun>`, actions as sub-resources (`POST /payments/:id/storno`). Cursor pagination `?cursor=&limit=50`.
 - Request and response bodies are Zod schemas from `@gym/shared`; DTO types are inferred from them (`z.infer`). Register them for OpenAPI with `@ApiBody`/`@ApiResponse` via the zod-openapi helper.
 - Roles: `@Roles('owner' | 'reception' | 'trainer')` on staff routes; member routes live under `/me` and use `@MemberOnly()`; devices use `@DeviceToken()`.
-- `RequestContext` (request-scoped) holds `orgId`, `userId`, `role`. Inject it; never take `orgId` from params or body.
+- `RequestContext` (a singleton backed by `nestjs-cls`, see ADR 0003) holds `orgId`, `userId`, `role`. Inject it; never take `orgId` from params or body. Reading `orgId` when it is empty throws. Public routes resolve the gym from its slug in the context guard (ADR 0002); the worker sets it with `cls.run()` per job.
 - Errors: throw `AppError(code, httpStatus, details?)`. Codes are SCREAMING_SNAKE (`MEMBERSHIP_EXPIRED`, `PAYMENT_ALREADY_STORNOED`). The web app translates codes into Bosnian or English; the API never returns UI text.
 - Anything slow (email, PDFs, reports) is queued for the worker, never done in the request. Jobs that produce text for people (emails, push, PDFs) take the recipient's `locale` (`bs` | `en`) and render from the templates in both languages.
 - Names in code, tables, columns and routes are English; user data (names, notes) is stored as typed.

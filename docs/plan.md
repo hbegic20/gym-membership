@@ -134,8 +134,8 @@ erDiagram
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| organizations | id, name, timezone, default_locale, settings (grace days, capacity, hours) | one row per gym |
-| users | id, org_id, email, phone, role (owner, reception, trainer, member), locale | login by email code |
+| organizations | id, slug (unique), name, timezone, default_locale, settings (grace days, capacity, hours) | one row per gym; slug in public links ([ADR 0002](adr/0002-find-gym-by-slug.md)) |
+| users | id, org_id, email (unique across the app), phone, role (owner, reception, trainer, member), locale | login by email code; also Better Auth's user table ([ADR 0004](adr/0004-better-auth-uses-our-users-table.md)), next to sessions, accounts, verifications |
 | members | id, org_id, user_id, name, phone, photo_url, status | pending until activated, then computed from memberships |
 | plans | id, org_id, name, price_feninga, type (days, visits), length, archived_at | monthly, student, 12 sessions |
 | memberships | id, org_id, member_id, plan_id, starts_at, ends_at, visits_left, frozen_until | the "paid until" source of truth |
