@@ -20,7 +20,7 @@ Reference docs in this repo (read the relevant one before a big change):
 Boundaries: `web` never imports `db`; it uses the generated API client. `api` and `worker` share code only through `packages/*`. Import a package only from its `index.ts`.
 
 ## Commands
-- `docker compose -f docker/docker-compose.yml up -d` starts Postgres, Redis, Mailpit (http://localhost:8025); the compose file and `.env.example` already exist, extend them rather than replacing them
+- `pnpm services:up` (`docker compose -f docker/docker-compose.yml up -d --wait`) starts Postgres (5432), Redis (host port 6380), Mailpit (SMTP 1025, http://localhost:8025); `pnpm services:down` · `pnpm services:logs`. The compose file and `.env.example` already exist, extend them rather than replacing them
 - `pnpm dev` runs all apps · `pnpm --filter api dev` runs one
 - `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:e2e`
 - `pnpm --filter db generate` creates a migration from schema changes · `pnpm --filter db migrate` applies it · `pnpm --filter db seed`
