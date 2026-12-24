@@ -62,7 +62,7 @@ export function createFactories(db: Database) {
           .insert(plans)
           .values({
             orgId,
-            name: 'Mjesečna',
+            name: 'Monthly',
             priceFeninga: 5000,
             type: 'days',
             length: 30,

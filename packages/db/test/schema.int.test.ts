@@ -92,7 +92,7 @@ describe('org isolation', () => {
       make.payment(gymA.organization.id, gymA.member.id, gymA.staff.id, {
         amountFeninga: -5000,
         stornoOf: paymentB.id,
-        stornoReason: 'Pogrešan iznos',
+        stornoReason: 'Wrong amount',
       }),
     );
 
@@ -185,7 +185,7 @@ describe('storno', () => {
         amountFeninga: -5000,
         method: 'cash',
         stornoOf: payment.id,
-        stornoReason: 'Dupli unos',
+        stornoReason: 'Duplicate entry',
         ...overrides,
       });
     return { gym, payment, storno };
@@ -227,7 +227,7 @@ describe('storno', () => {
       make.payment(gym.organization.id, gym.member.id, gym.staff.id, {
         amountFeninga: 5000,
         stornoOf: reversal.id,
-        stornoReason: 'Vraćanje storna',
+        stornoReason: 'Reverse the storno',
       }),
     );
 
@@ -269,7 +269,7 @@ describe('storno cannot skip the checks', () => {
         id: paymentId,
         amountFeninga: -999_999,
         stornoOf: paymentId,
-        stornoReason: 'Sam sebe',
+        stornoReason: 'Points at itself',
       }),
     );
 
@@ -294,7 +294,7 @@ describe('storno cannot skip the checks', () => {
             amountFeninga: -1,
             method: 'card',
             stornoOf: originalId,
-            stornoReason: 'Prije originala',
+            stornoReason: 'Before the original',
             idempotencyKey: `key-${newId()}`,
           },
           {
@@ -317,7 +317,7 @@ describe('storno cannot skip the checks', () => {
       make.payment(gym.organization.id, gym.member.id, gym.staff.id, {
         amountFeninga: -5000,
         stornoOf: newId(),
-        stornoReason: 'Ne postoji',
+        stornoReason: 'Missing original',
       }),
     );
 
@@ -334,7 +334,7 @@ describe('storno cannot skip the checks', () => {
       make.payment(gym.organization.id, gym.member.id, gym.staff.id, {
         amountFeninga: -5000,
         stornoOf: original.id,
-        stornoReason: 'Bez članarine',
+        stornoReason: 'Without membership',
       }),
     );
 
