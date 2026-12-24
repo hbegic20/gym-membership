@@ -53,7 +53,7 @@ flowchart LR
 ## New members and the installable app
 
 1. The member scans the QR on the poster at reception (or opens the link).
-2. Enters name, email, optional phone, accepts the rules; a 6-digit code arrives by email (valid 10 minutes).
+2. Enters name, email, optional phone, accepts the gym rules (the accepted rules version and time are saved on the member); a 6-digit code arrives by email (valid 10 minutes).
 3. The app shows their member card: rotating QR + barcode with the member number. Status: pending activation.
 4. The app offers to install itself (Android: install prompt; iPhone: Share → Add to Home Screen, shown as steps).
 5. Reception scans the code, sees the new member, takes a webcam photo.
@@ -75,6 +75,16 @@ stateDiagram-v2
 ```
 
 PWA: web app manifest (name, 192 and 512 px icons, light and dark theme colours, standalone), service worker caching the app and the QR secret, install button with iPhone steps, Lighthouse PWA check in CI. iPhone notifications only work once the app is on the Home Screen (iOS 16.4+).
+
+Installing, per platform:
+
+| Platform | How | Where we offer it |
+| --- | --- | --- |
+| Android (Chrome, Samsung Internet) | our own "Install app" button, using the browser's `beforeinstallprompt` event | banner on the gym's public page on phones, `/install`, sheet after registration |
+| iPhone / iPad (Safari) | no install button exists; `/install` shows the steps Share → Add to Home Screen → Add | the same three places, with the steps instead of a button |
+| Desktop Chrome / Edge | browser install icon | reception PC only |
+
+One app serves every gym: the manifest is generated per gym (`/manifest.webmanifest?gym=<slug>`), so the Home Screen icon shows the gym's name and opens that gym's app. When the app already runs installed (`display-mode: standalone`), no install banner is shown. Designs: [gym page, 3D plan and install screens](https://claude.ai/artifact/LfgLAUUUFfNd9LbZ4A8SjE).
 
 ## Reception on a PC
 
@@ -107,6 +117,24 @@ Development and the pilot are free. Once a gym pays, budget a small monthly cost
 | Reminders | email + web push before expiry | Viber / SMS (paid) | win-back campaigns |
 | AI | crowd forecast and at-risk rules (no LLM) | monthly AI report, quick payment entry | "Ask your gym" MCP + agent |
 | Platform | audit log, backups, monitoring, CI/CD, bs + en | multi-gym SaaS | employee attendance |
+| Public gym page | | gym page with machines, prices, hours and "when is it quiet"; 3D floor plan; owner screen for machines and the plan | QR sticker on each machine opening its card |
+
+### Ideas from other apps
+
+Researched in December 2026 (Glofox, PushPress, Gymdesk, Virtuagym, THE Fitness Croatia, Anolla, FitPass). Only ideas that fit small, cash-paying gyms in BiH:
+
+| Idea | Seen in | Phase |
+| --- | --- | --- |
+| Save which rules version a member accepted and when | Glofox digital waivers | MVP |
+| Alert the owner when a member with debt checks in (daily list or live) | Gymdesk | 2 |
+| Member self-service: request a freeze, update details | Glofox | 2 |
+| One short feedback question after the 10th visit | PushPress GymHappy | 2 |
+| More at-risk signals: fewer visits, changed training time, late payment (rules, no ML) | Glofox churn predictor | 2 |
+| Visit milestones and streaks in the member app | engagement research | 2 |
+| Selling drinks and supplements at reception (check fiscal rules first) | Glofox store, Gymdesk inventory | 2 |
+| FitPass visitors as a check-in method, if the gym accepts FitPass | FitPass | 2 |
+
+What sets us apart: Bosnian first, KM and cash, reception that works offline, no plastic card needed, a price for one small gym.
 
 ## Database (first version)
 
@@ -136,7 +164,7 @@ erDiagram
 | --- | --- | --- |
 | organizations | id, slug (unique), name, timezone, default_locale, settings (grace days, capacity, hours) | one row per gym; slug in public links ([ADR 0002](adr/0002-find-gym-by-slug.md)) |
 | users | id, org_id, email (unique across the app), phone, role (owner, reception, trainer, member), locale | login by email code; also Better Auth's user table ([ADR 0004](adr/0004-better-auth-uses-our-users-table.md)), next to sessions, accounts, verifications |
-| members | id, org_id, user_id, name, phone, photo_url, status | pending until activated, then computed from memberships |
+| members | id, org_id, user_id, name, phone, photo_url, status, rules_version, rules_accepted_at | pending until activated, then computed from memberships; the current rules text and version live in the gym settings |
 | plans | id, org_id, name, price_feninga, type (days, visits), length, archived_at | monthly, student, 12 sessions |
 | memberships | id, org_id, member_id, plan_id, starts_at, ends_at, visits_left, frozen_until | the "paid until" source of truth |
 | payments | id, org_id, member_id, membership_id, amount_feninga, method, taken_by, shift_id, storno_of, storno_reason, created_at | never deleted; not fiscal receipts |

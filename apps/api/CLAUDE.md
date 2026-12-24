@@ -10,7 +10,7 @@ Each feature is a module in `src/modules/<name>/`:
 <name>.controller.spec.ts / <name>.service.spec.ts
 <name>.int.spec.ts       integration test against real Postgres (Testcontainers)
 ```
-Existing modules: auth, orgs, staff, members, plans, memberships, payments, credentials, checkins, devices, notifications, reports, audit. Create new ones with the `new-api-module` skill.
+Planned modules: auth, orgs, staff, members, plans, memberships, payments, credentials, checkins, devices, notifications, reports, audit. Look in `src/modules/` for the ones that exist so far. Create new ones with the `new-api-module` skill.
 
 ## Conventions
 - Routes: `/api/v1/<plural-noun>`, actions as sub-resources (`POST /payments/:id/storno`). Cursor pagination `?cursor=&limit=50`.

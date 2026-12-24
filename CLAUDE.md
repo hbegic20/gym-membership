@@ -52,10 +52,12 @@ Boundaries: `web` never imports `db`; it uses the generated API client. `api` an
 - Tone: Bosnian addresses members with "ti" and staff screens stay neutral; English uses plain "you". Buttons are verbs in both ("Evidentiraj uplatu" / "Record payment").
 - Test data and screenshots in reviews cover both languages for new screens.
 
-## Git: never commit or push
-- **Never run `git commit`, `git push`, `git merge`, `git rebase`, `git reset` or anything that changes history or the remote.** The developer commits and pushes.
-- You may use read-only git commands (`git status`, `git diff`, `git log`) and `git add` only if asked.
-- At the end of every task, give a ready-to-use commit message in Conventional Commits format, in English:
+## Git: branch, commit and push; the developer merges
+- **Start every task on a new branch from an up-to-date `main`:** `git switch main && git pull --ff-only`, then `git switch -c <type>/<short-name>` (`feat/payments-storno`, `docs/install-flow`). Run them as separate commands; the guard hook checks the current branch.
+- **Commit and push only on that branch**, after `pnpm lint && pnpm typecheck && pnpm test` pass for the affected packages: `git push -u origin <branch>`. Small commits, one logical change each, staged by file name (no `git add -A`). Never commit `.env` files or unrelated untracked files.
+- **No AI attribution anywhere:** no `Co-Authored-By` trailer, no "Generated with" line, no Claude mention in commit messages, branch names or PR text. Commits are the developer's.
+- **The developer opens the pull request, reviews and merges.** Never commit or push to `main`, and never run `git merge`, `git rebase`, `git reset`, force pushes, `--no-verify` or branch deletions. `.claude/hooks/protect-git.sh` blocks these.
+- At the end of every task, say which branch was pushed and list its commits. Commit messages use Conventional Commits, in English:
   ```
   feat(payments): add storno with required reason
 
