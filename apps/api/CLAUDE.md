@@ -21,6 +21,7 @@ Planned modules: auth, orgs, staff, members, plans, memberships, payments, crede
 - Anything slow (email, PDFs, reports) is queued for the worker, never done in the request. Jobs that produce text for people (emails, push, PDFs) take the recipient's `locale` (any value of `Locale`) and render from that locale's template.
 - Names in code, tables, columns and routes are English; user data (names, notes) is stored as typed.
 - Time comes from the database clock: timestamps that the database compares or orders (`closed_at`, check-in times, anything checked against `now()`) are written as ``sql`now()` ``, never `new Date()` from the API server. Server clocks drift, and JavaScript dates only have millisecond precision while Postgres has microseconds.
+- The database connection comes from `API_DATABASE_URL` (a `gym_app` login that can't edit or delete payments), never from `DATABASE_URL` (the table owner, for migrations only). Fail at startup if it is missing.
 - Emit Socket.IO events through `GymEventsService.emit(orgId, event, payload)` after the transaction commits.
 
 ## Testing
