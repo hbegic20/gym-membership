@@ -37,20 +37,22 @@ Boundaries: `web` never imports `db`; it uses the generated API client. `api` an
 8. **No secrets in code or logs.** Config comes from env vars listed in `.env.example`. Never read or print `.env`.
 9. Dates are stored in UTC and shown in `Europe/Sarajevo`.
 
-## Naming: English in code, two languages in the app
-- **Everything in code is English:** repo (`gym-membership`), packages, folders, files, routes (`/admin/members`, `/join`), database tables and columns, API paths, error codes, variables, test names, commit messages.
+## Naming: English in code, many languages in the app
+- **Everything in code is English:** repo (`gym-membership`), packages, folders, files, routes (`/admin/members`, `/join`), database tables and columns, API paths, error codes, variables, test names, test data, fixtures, seed data, commit messages.
+- **No Bosnian (or any other UI language) in code.** User-facing text lives only in `apps/web/messages/<locale>.json` and the per-locale email/PDF templates; locale formats live only in `LOCALE_FORMATS` (`packages/shared`). Sample names, plan names and reasons in tests and seeds are English (`'Monthly'`, `'Duplicate entry'`).
 - **Brand:** the product is called "Članarina" in Bosnian. English UI may show "Članarina" with the tagline "Gym membership & check-in". Brand strings live in the translation files like any other text, never hard-coded.
 
-## Languages: Bosnian and English
-- The app is fully bilingual from day one. Bosnian (`bs`) is the default, English (`en`) is the second language.
-- Every UI string lives in `apps/web/messages/bs.json` and `apps/web/messages/en.json` under the same key. **A change that adds or edits a key updates both files.** A missing key in either file fails CI.
+## Languages: Bosnian and English today, more later
+- The app supports a list of languages, `LOCALES` in `packages/shared`. Today that is Bosnian (`bs`, the default) and English (`en`); more will be added. **Never assume exactly two languages:** no `locale === 'bs' ? … : …` branches, no two-column copy tables in code. Per-locale behaviour goes in a `Record<Locale, …>` so TypeScript fails until every locale is covered.
+- Adding a language means: add it to `LOCALES`, fill its entry in `LOCALE_FORMATS`, add `messages/<locale>.json` and the email/PDF templates, and generate the migration for the `locale` enum.
+- Every UI string lives in `apps/web/messages/<locale>.json` under the same key in every file. **A change that adds or edits a key updates every locale file.** A key missing from any file fails CI.
 - Keys are English and describe meaning, grouped by feature: `payments.recordPayment`, `checkin.denied.unpaid`.
 - The language comes from the user's saved preference (`users.locale`), then a cookie, then the browser's `Accept-Language`, then `bs`. Members and staff can switch language in their profile; the owner sets the gym's default.
 - Emails, push notifications and PDF reports use the recipient's language.
 - API error codes are language-neutral (`MEMBERSHIP_EXPIRED`); the web app translates them. The API never returns UI text.
-- Formats come from the locale, through the formatters in `packages/shared`: money is always KM (`bs`: `7.450,00 KM`, `en`: `KM 7,450.00`), dates `bs`: `1. 12. 2026.`, `en`: `1 Dec 2026`, 24-hour time in both.
+- Formats come from the locale, through the formatters in `packages/shared` (`LOCALE_FORMATS`): money is always KM (`bs`: `7.450,00 KM`, `en`: `KM 7,450.00`), dates `bs`: `1. 12. 2026.`, `en`: `1 Dec 2026`, 24-hour time in every language.
 - Tone: Bosnian addresses members with "ti" and staff screens stay neutral; English uses plain "you". Buttons are verbs in both ("Evidentiraj uplatu" / "Record payment").
-- Test data and screenshots in reviews cover both languages for new screens.
+- Screenshots in reviews cover every supported language for new screens.
 
 ## Git: branch, commit and push; the developer merges
 - **Start every task on a new branch from an up-to-date `main`:** `git switch main && git pull --ff-only`, then `git switch -c <type>/<short-name>` (`feat/payments-storno`, `docs/install-flow`). Run them as separate commands; the guard hook checks the current branch.

@@ -1,31 +1,11 @@
 import { DISPLAY_TIME_ZONE, type Locale } from '../locale';
+import { LOCALE_FORMATS, type CalendarDay } from './locale-formats';
 
 export type DateInput = Date | string;
 
-interface CalendarDay {
-  year: number;
-  month: number;
-  day: number;
-}
-
 const CALENDAR_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
-const EN_MONTHS = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-] as const;
-
-const sarajevoClock = new Intl.DateTimeFormat('en-US', {
+const displayClock = new Intl.DateTimeFormat('en-US', {
   timeZone: DISPLAY_TIME_ZONE,
   year: 'numeric',
   month: 'numeric',
@@ -36,20 +16,18 @@ const sarajevoClock = new Intl.DateTimeFormat('en-US', {
 });
 
 export function formatDate(value: DateInput, locale: Locale): string {
-  const { year, month, day } = toCalendarDay(value);
-  return locale === 'bs' ? `${day}. ${month}. ${year}.` : `${day} ${monthName(month)} ${year}`;
+  return LOCALE_FORMATS[locale].date(toCalendarDay(value));
 }
 
 export function formatShortDate(value: DateInput, locale: Locale): string {
-  const { month, day } = toCalendarDay(value);
-  return locale === 'bs' ? `${day}. ${month}.` : `${day} ${monthName(month)}`;
+  return LOCALE_FORMATS[locale].shortDate(toCalendarDay(value));
 }
 
 export function formatTime(value: DateInput): string {
   if (typeof value === 'string' && CALENDAR_DATE.test(value)) {
     throw new RangeError(`A calendar date has no time: ${value}`);
   }
-  const parts = sarajevoClock.formatToParts(toInstant(value));
+  const parts = displayClock.formatToParts(toInstant(value));
   return `${readPart(parts, 'hour')}:${readPart(parts, 'minute')}`;
 }
 
@@ -58,7 +36,7 @@ function toCalendarDay(value: DateInput): CalendarDay {
   if (calendarDate) {
     return calendarDate;
   }
-  const parts = sarajevoClock.formatToParts(toInstant(value));
+  const parts = displayClock.formatToParts(toInstant(value));
   return {
     year: Number(readPart(parts, 'year')),
     month: Number(readPart(parts, 'month')),
@@ -97,12 +75,4 @@ function readPart(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPar
     throw new Error(`Formatted date has no ${type}`);
   }
   return part.value;
-}
-
-function monthName(month: number): string {
-  const name = EN_MONTHS[month - 1];
-  if (!name) {
-    throw new RangeError(`Month out of range: ${month}`);
-  }
-  return name;
 }

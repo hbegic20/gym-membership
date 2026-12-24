@@ -1,7 +1,7 @@
 # apps/web (Next.js 16, App Router)
 
 ## Routes
-Route paths are English and the same in both languages (no locale prefix; the language comes from the user's preference).
+Route paths are English and the same in every language (no locale prefix; the language comes from the user's preference).
 - `src/app/(public)` /join (register), /login, /install
 - `src/app/(member)/app` member PWA: /app (home), /app/check-in, /app/activity, /app/membership, /app/profile
 - `src/app/(reception)/reception` desk PC, /reception/screen (entrance TV), /reception/tablet
@@ -18,7 +18,7 @@ Middleware protects each group by role. Members can never reach `/admin` or `/re
 - Forms: React Hook Form + `zodResolver(<shared schema>)`. Every input has a visible label; errors come from the schema.
 - Styling: Tailwind with design-system tokens only (source: `docs/design-system/tokens.json`) (`bg-surface`, `text-muted`, `border-border`, `rounded-lg`). No hex colours, no arbitrary values unless the design system lacks a token (then add the token).
 - Theme: next-themes with `data-theme` (system / light / dark). Check every new screen in both themes.
-- Text: next-intl with `messages/bs.json` and `messages/en.json`, always both, same keys. Use `useTranslations()` / `getTranslations()`; never hard-code text, including `aria-label`, `alt`, `title` and placeholders. Status words and formats exactly as in the design system README for each language.
+- Text: next-intl with one file per locale in `messages/` (`bs.json`, `en.json`, …), every key in every file. Use `useTranslations()` / `getTranslations()`; never hard-code text, including `aria-label`, `alt`, `title` and placeholders. Status words and formats exactly as in the design system README for each language. Never branch on a specific locale in components.
 - Language switch: `<LanguageSwitch>` in the member profile, staff menu and owner settings; it saves `users.locale` and the cookie.
 - Layouts must survive English and Bosnian text lengths (Bosnian is often 20–30% longer): no fixed-width buttons or labels.
 - Statuses always render with `<StatusBadge>` (dot + word), never colour alone.
@@ -31,5 +31,5 @@ Middleware protects each group by role. Members can never reach `/admin` or `/re
 
 ## Testing
 - Component tests with Vitest + Testing Library for logic-heavy components.
-- Playwright e2e for: register → activate → scan; payment → shift close; role protection. Run the main flows in both `bs` and `en`, and axe on each page.
-- A unit test checks that `bs.json` and `en.json` have exactly the same keys.
+- Playwright e2e for: register → activate → scan; payment → shift close; role protection. Run the main flows in every supported locale, and axe on each page.
+- A unit test checks that every `messages/<locale>.json` has exactly the same keys.

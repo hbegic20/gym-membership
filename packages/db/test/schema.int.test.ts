@@ -92,7 +92,7 @@ describe('org isolation', () => {
       make.payment(gymA.organization.id, gymA.member.id, gymA.staff.id, {
         amountFeninga: -5000,
         stornoOf: paymentB.id,
-        stornoReason: 'Pogrešan iznos',
+        stornoReason: 'Wrong amount',
       }),
     );
 
@@ -185,7 +185,7 @@ describe('storno', () => {
         amountFeninga: -5000,
         method: 'cash',
         stornoOf: payment.id,
-        stornoReason: 'Dupli unos',
+        stornoReason: 'Duplicate entry',
         ...overrides,
       });
     return { gym, payment, storno };
@@ -227,7 +227,7 @@ describe('storno', () => {
       make.payment(gym.organization.id, gym.member.id, gym.staff.id, {
         amountFeninga: 5000,
         stornoOf: reversal.id,
-        stornoReason: 'Vraćanje storna',
+        stornoReason: 'Reverse the storno',
       }),
     );
 
@@ -269,7 +269,7 @@ describe('storno cannot skip the checks', () => {
         id: paymentId,
         amountFeninga: -999_999,
         stornoOf: paymentId,
-        stornoReason: 'Sam sebe',
+        stornoReason: 'Points at itself',
       }),
     );
 
@@ -294,7 +294,7 @@ describe('storno cannot skip the checks', () => {
             amountFeninga: -1,
             method: 'card',
             stornoOf: originalId,
-            stornoReason: 'Prije originala',
+            stornoReason: 'Before the original',
             idempotencyKey: `key-${newId()}`,
           },
           {
@@ -317,7 +317,7 @@ describe('storno cannot skip the checks', () => {
       make.payment(gym.organization.id, gym.member.id, gym.staff.id, {
         amountFeninga: -5000,
         stornoOf: newId(),
-        stornoReason: 'Ne postoji',
+        stornoReason: 'Missing original',
       }),
     );
 
@@ -334,7 +334,7 @@ describe('storno cannot skip the checks', () => {
       make.payment(gym.organization.id, gym.member.id, gym.staff.id, {
         amountFeninga: -5000,
         stornoOf: original.id,
-        stornoReason: 'Bez članarine',
+        stornoReason: 'Without membership',
       }),
     );
 
@@ -463,7 +463,7 @@ describe('shifts', () => {
 
     const [closed] = await db()
       .update(shifts)
-      .set({ closedAt: new Date(), cashExpectedFeninga: -5000, cashCountedFeninga: 0 })
+      .set({ closedAt: sql`now()`, cashExpectedFeninga: -5000, cashCountedFeninga: 0 })
       .where(eq(shifts.id, shift.id))
       .returning();
 
@@ -475,7 +475,7 @@ describe('shifts', () => {
     const first = await make.shift(gym.organization.id, gym.staff.id);
     await db()
       .update(shifts)
-      .set({ closedAt: new Date(), cashExpectedFeninga: 10_000, cashCountedFeninga: 10_000 })
+      .set({ closedAt: sql`now()`, cashExpectedFeninga: 10_000, cashCountedFeninga: 10_000 })
       .where(eq(shifts.id, first.id));
 
     const second = await make.shift(gym.organization.id, gym.staff.id);
@@ -488,7 +488,10 @@ describe('shifts', () => {
     const shift = await make.shift(gym.organization.id, gym.staff.id);
 
     const error = await rejectionOf(
-      db().update(shifts).set({ closedAt: new Date() }).where(eq(shifts.id, shift.id)),
+      db()
+        .update(shifts)
+        .set({ closedAt: sql`now()` })
+        .where(eq(shifts.id, shift.id)),
     );
 
     expect(error).toMatchObject({ constraint: 'shifts_counted_when_closed' });
@@ -539,6 +542,42 @@ describe('checks on plain columns', () => {
     );
 
     expect(error).toMatchObject({ constraint: 'members_org_id_member_number_unique' });
+  });
+});
+
+describe('database clock', () => {
+  it('sets updated_at with the database clock, not the API server clock', async () => {
+    const gym = await make.gym();
+
+    const result = await db().transaction(async (tx) => {
+      await tx.update(members).set({ phone: '061 111 111' }).where(eq(members.id, gym.member.id));
+      return tx.execute(
+        sql`select updated_at = now() as from_database from members where id = ${gym.member.id}`,
+      );
+    });
+
+    expect(result.rows[0]).toEqual({ from_database: true });
+  });
+
+  it('closes a shift in the same transaction it was opened', async () => {
+    const gym = await make.gym();
+
+    const closed = await db().transaction(async (tx) => {
+      const [opened] = await tx
+        .insert(shifts)
+        .values({ orgId: gym.organization.id, staffId: gym.staff.id })
+        .returning();
+      if (!opened) {
+        throw new Error('Shift was not opened');
+      }
+      return tx
+        .update(shifts)
+        .set({ closedAt: sql`now()`, cashExpectedFeninga: 0, cashCountedFeninga: 0 })
+        .where(eq(shifts.id, opened.id))
+        .returning();
+    });
+
+    expect(closed[0]?.closedAt).toEqual(closed[0]?.openedAt);
   });
 });
 
