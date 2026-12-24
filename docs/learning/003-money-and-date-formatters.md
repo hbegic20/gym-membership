@@ -28,6 +28,7 @@ flowchart TD
 ## Walk-through
 
 1. `src/locale.ts` holds `Locale` (`'bs' | 'en'`), `DEFAULT_LOCALE` and `DISPLAY_TIME_ZONE`. Every other package imports these from `@gym/shared` instead of typing the strings again.
+   `src/format/locale-formats.ts` holds `LOCALE_FORMATS`, one entry per locale (separators, where `KM` goes, date patterns, month names). It is a `Record<Locale, LocaleFormat>`, so adding a language to `LOCALES` fails the typecheck until its formats exist, and the formatters never branch on a specific language.
 2. `formatMoney(feninga, locale, { whole })` in `src/format/money.ts`:
    - refuses anything that is not a safe integer (`50.5`, `NaN`, `Infinity`, numbers above 2^53) with a `RangeError`, because that means a bug upstream;
    - splits the amount with integer maths (`Math.floor(abs / 100)` and `abs % 100`), groups thousands with `.` (bs) or `,` (en), and puts `KM` after (bs) or before (en) with a non-breaking space so the amount and currency never wrap apart;

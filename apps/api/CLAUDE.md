@@ -18,7 +18,7 @@ Planned modules: auth, orgs, staff, members, plans, memberships, payments, crede
 - Roles: `@Roles('owner' | 'reception' | 'trainer')` on staff routes; member routes live under `/me` and use `@MemberOnly()`; devices use `@DeviceToken()`.
 - `RequestContext` (a singleton backed by `nestjs-cls`, see ADR 0003) holds `orgId`, `userId`, `role`. Inject it; never take `orgId` from params or body. Reading `orgId` when it is empty throws. Public routes resolve the gym from its slug in the context guard (ADR 0002); the worker sets it with `cls.run()` per job.
 - Errors: throw `AppError(code, httpStatus, details?)`. Codes are SCREAMING_SNAKE (`MEMBERSHIP_EXPIRED`, `PAYMENT_ALREADY_STORNOED`). The web app translates codes into Bosnian or English; the API never returns UI text.
-- Anything slow (email, PDFs, reports) is queued for the worker, never done in the request. Jobs that produce text for people (emails, push, PDFs) take the recipient's `locale` (`bs` | `en`) and render from the templates in both languages.
+- Anything slow (email, PDFs, reports) is queued for the worker, never done in the request. Jobs that produce text for people (emails, push, PDFs) take the recipient's `locale` (any value of `Locale`) and render from that locale's template.
 - Names in code, tables, columns and routes are English; user data (names, notes) is stored as typed.
 - Emit Socket.IO events through `GymEventsService.emit(orgId, event, payload)` after the transaction commits.
 
