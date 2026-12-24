@@ -1,10 +1,5 @@
+import type { CalendarDay } from '../calendar';
 import type { Locale } from '../locale';
-
-export interface CalendarDay {
-  year: number;
-  month: number;
-  day: number;
-}
 
 export interface LocaleFormat {
   money: {
