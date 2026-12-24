@@ -1,21 +1,15 @@
-import { LOCALES } from '@gym/shared';
+import { LOCALES, MEMBER_STATUSES, PAYMENT_METHODS, PLAN_TYPES, USER_ROLES } from '@gym/shared';
 import { pgEnum } from 'drizzle-orm/pg-core';
 
 export const localeEnum = pgEnum('locale', LOCALES);
 
-export const userRoleEnum = pgEnum('user_role', ['owner', 'reception', 'trainer', 'member']);
+export const userRoleEnum = pgEnum('user_role', USER_ROLES);
 
-export const memberStatusEnum = pgEnum('member_status', [
-  'pending',
-  'active',
-  'expiring',
-  'unpaid',
-  'frozen',
-]);
+export const memberStatusEnum = pgEnum('member_status', MEMBER_STATUSES);
 
-export const planTypeEnum = pgEnum('plan_type', ['days', 'visits']);
+export const planTypeEnum = pgEnum('plan_type', PLAN_TYPES);
 
-export const paymentMethodEnum = pgEnum('payment_method', ['cash', 'card']);
+export const paymentMethodEnum = pgEnum('payment_method', PAYMENT_METHODS);
 
 export const membershipChangeEnum = pgEnum('membership_change', [
   'created',

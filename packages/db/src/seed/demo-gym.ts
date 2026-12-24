@@ -1,4 +1,11 @@
-import { addDays, isCalendarDate, LOCALES } from '@gym/shared';
+import {
+  addDays,
+  isCalendarDate,
+  LOCALES,
+  MEMBER_STATUSES,
+  type MemberStatus,
+  type PaymentMethod,
+} from '@gym/shared';
 import { eq, sql } from 'drizzle-orm';
 import type { Database } from '../client';
 import {
@@ -13,17 +20,6 @@ import {
 } from '../schema';
 import { newId } from '../schema/columns';
 import { between, personName, seededRandom, type Random } from './random';
-
-type MemberStatus = NonNullable<(typeof members.$inferInsert)['status']>;
-type PaymentMethod = (typeof payments.$inferInsert)['method'];
-
-export const MEMBER_STATUSES: readonly MemberStatus[] = [
-  'pending',
-  'active',
-  'expiring',
-  'unpaid',
-  'frozen',
-];
 
 const PLANS = {
   monthly: { name: 'Monthly', priceFeninga: 5000, type: 'days', length: 30, validDays: 30 },
