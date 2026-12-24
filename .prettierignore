@@ -15,3 +15,4 @@ docs/design-system/tokens.json
 *.md
 .claude
 .mcp.json
+apps/api/openapi.json
