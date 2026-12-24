@@ -20,6 +20,7 @@ Planned modules: auth, orgs, staff, members, plans, memberships, payments, crede
 - Errors: throw `AppError(code, httpStatus, details?)`. Codes are SCREAMING_SNAKE (`MEMBERSHIP_EXPIRED`, `PAYMENT_ALREADY_STORNOED`). The web app translates codes into Bosnian or English; the API never returns UI text.
 - Anything slow (email, PDFs, reports) is queued for the worker, never done in the request. Jobs that produce text for people (emails, push, PDFs) take the recipient's `locale` (any value of `Locale`) and render from that locale's template.
 - Names in code, tables, columns and routes are English; user data (names, notes) is stored as typed.
+- Time comes from the database clock: timestamps that the database compares or orders (`closed_at`, check-in times, anything checked against `now()`) are written as ``sql`now()` ``, never `new Date()` from the API server. Server clocks drift, and JavaScript dates only have millisecond precision while Postgres has microseconds.
 - Emit Socket.IO events through `GymEventsService.emit(orgId, event, payload)` after the transaction commits.
 
 ## Testing

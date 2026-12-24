@@ -31,4 +31,5 @@ Not now: Postgres row-level security. It would be a third layer, but it needs a 
 - Deleting a member who has payments is impossible; "delete my data" (GDPR-style) anonymises the member row instead. That flow gets its own decision when it is built.
 - The migration owner can still switch the triggers off; only migrations and deploys use it. The API's `DATABASE_URL` must be a login user in `gym_app` (set up in the deploy phase, weeks 7–8, and in the local seed).
 - Because emails are unique across the app (ADR 0002), `/register` must answer the same way whether or not the email exists, so it doesn't reveal that someone is a member of another gym.
+- Timestamps are set by the database clock (`now()`): `created_at` by default, `updated_at` on every update, and the API writes `closed_at` and similar fields as `now()`. Mixing the API server's clock (millisecond precision, can drift) with the database's (microseconds) made `closed_at >= opened_at` fail when a shift closed within the same millisecond.
 - `docs/plan.md` uses `starts_on` / `ends_on` instead of `starts_at` / `ends_at`.
