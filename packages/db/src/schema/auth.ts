@@ -10,7 +10,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
-import { id, instant, timestamps } from './columns';
+import { id, instant, newId, timestamps } from './columns';
 import { localeEnum, userRoleEnum } from './enums';
 import { organizations } from './organizations';
 
@@ -82,7 +82,7 @@ export const accounts = pgTable(
 export const verifications = pgTable(
   'verifications',
   {
-    id: id(),
+    id: text().primaryKey().$defaultFn(newId),
     identifier: text().notNull(),
     value: text().notNull(),
     expiresAt: instant().notNull(),
