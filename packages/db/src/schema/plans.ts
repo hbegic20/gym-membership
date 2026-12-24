@@ -1,0 +1,27 @@
+import { sql } from 'drizzle-orm';
+import { check, index, integer, pgTable, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { id, instant, timestamps } from './columns';
+import { planTypeEnum } from './enums';
+import { organizations } from './organizations';
+
+export const plans = pgTable(
+  'plans',
+  {
+    id: id(),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id),
+    name: text().notNull(),
+    priceFeninga: integer().notNull(),
+    type: planTypeEnum().notNull(),
+    length: integer().notNull(),
+    archivedAt: instant(),
+    ...timestamps,
+  },
+  (table) => [
+    unique('plans_org_id_id_unique').on(table.orgId, table.id),
+    index('plans_org_id_idx').on(table.orgId),
+    check('plans_price_not_negative', sql`${table.priceFeninga} >= 0`),
+    check('plans_length_positive', sql`${table.length} > 0`),
+  ],
+);

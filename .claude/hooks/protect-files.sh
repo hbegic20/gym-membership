@@ -11,7 +11,9 @@ for pattern in "/.env" ".env.local" ".env.production" "pnpm-lock.yaml" "/.git/";
 done
 
 if [[ "$FILE_PATH" == *"packages/db/migrations/"* && -f "$FILE_PATH" ]]; then
-  echo "Blocked: $FILE_PATH is an existing migration. Change the Drizzle schema and run 'pnpm --filter db generate' instead." >&2
-  exit 2
+  if git -C "${CLAUDE_PROJECT_DIR:-.}" ls-files --error-unmatch "$FILE_PATH" >/dev/null 2>&1; then
+    echo "Blocked: $FILE_PATH is a committed migration and may already be applied. Change the Drizzle schema and run 'pnpm --filter db generate' instead." >&2
+    exit 2
+  fi
 fi
 exit 0
