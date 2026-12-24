@@ -2,10 +2,12 @@ import type { Database } from '@gym/db';
 import { createPlanSchema, type CreatePlanInput } from '@gym/shared';
 import { Body, Controller, Get, Inject, Module, Post } from '@nestjs/common';
 import { sql } from 'drizzle-orm';
+import { AnyStaff, MemberOnly, Public, Roles, SignedIn } from '../src/auth/access';
 import { RequestContext } from '../src/context/request-context';
 import { DATABASE } from '../src/database/database.module';
 import { zodPipe } from '../src/validation/zod';
 
+@Public()
 @Controller('test')
 class TestController {
   constructor(
@@ -34,5 +36,45 @@ class TestController {
   }
 }
 
-@Module({ controllers: [TestController] })
+@Controller('test/access')
+class AccessTestController {
+  constructor(@Inject(RequestContext) private readonly context: RequestContext) {}
+
+  @SignedIn()
+  @Get('signed-in')
+  signedIn(): { orgId: string; role: string | undefined } {
+    return { orgId: this.context.orgId, role: this.context.role };
+  }
+
+  @Roles('owner')
+  @Get('owner')
+  owner(): { ok: true } {
+    return { ok: true };
+  }
+
+  @AnyStaff()
+  @Get('staff')
+  staff(): { ok: true } {
+    return { ok: true };
+  }
+
+  @MemberOnly()
+  @Get('member')
+  member(): { ok: true } {
+    return { ok: true };
+  }
+
+  @Get('undeclared')
+  undeclared(): { ok: true } {
+    return { ok: true };
+  }
+
+  @Roles('owner', 'reception')
+  @Post('change')
+  change(): { ok: true } {
+    return { ok: true };
+  }
+}
+
+@Module({ controllers: [TestController, AccessTestController] })
 export class TestRoutesModule {}

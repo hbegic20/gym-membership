@@ -1,0 +1,6 @@
+{
+  "signInCode": {
+    "subject": "Kod za prijavu u Članarinu",
+    "text": "Kod za prijavu: {code}\n\nKod važi {minutes} minuta i može se iskoristiti samo jednom.\nAko ovaj kod nije tražen, poruku je sigurno zanemariti.\n\nČlanarina"
+  }
+}
