@@ -81,7 +81,7 @@ Boundaries: `web` never imports `db`; it uses the generated API client. `api` an
 - Performance where it matters: check-in under 300 ms, no N+1 queries, indexes for new filters.
 - Push back when a request conflicts with these rules or seems wrong, and explain why.
 
-## Teach while you build (the developer is learning backend)
+## Explain what you built (the developer reviews every PR and is learning backend)
 After every backend task (API module, database change, auth, jobs, real-time, deploy, CI), explain what you built the way a senior explains it to a junior developer:
 
 1. **One-sentence summary** of what the code does and why it exists.
@@ -99,9 +99,10 @@ After every backend task (API module, database change, auth, jobs, real-time, de
 Save the same explanation as `docs/learning/NNN-<topic>.md` (numbered, English) so GitHub renders the diagrams. Keep it short: a page, not a chapter. Use plain words and explain every term the first time it appears (DTO, transaction, idempotent, guard…). For frontend-only tasks a diagram is optional.
 
 ## How we work
+- Claude builds the features end to end as a senior engineer; the developer reviews and merges every pull request.
 - Start bigger tasks in plan mode and wait for approval before editing.
 - Small changes: one module or one screen per task.
 - Write tests first for anything touching money, membership status, check-in rules or permissions.
-- Before saying a task is done: `pnpm lint && pnpm typecheck && pnpm test` pass for the affected packages. Then give the explanation (above), the summary and the commit message.
+- Before saying a task is done: `pnpm lint && pnpm typecheck && pnpm test` pass for the affected packages. Then push the branch and give the explanation (above) plus a PR description: what changed and why, what to look at closely, how to test it.
 - Use the `new-api-module` skill for new API modules, the `security-reviewer` agent before handing over any change that touches the API, and the `ui-reviewer` agent for new screens.
 - If something in these rules seems wrong for a task, stop and ask instead of working around it.
