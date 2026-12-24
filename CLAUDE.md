@@ -23,7 +23,7 @@ Boundaries: `web` never imports `db`; it uses the generated API client. `api` an
 - `pnpm services:up` (`docker compose -f docker/docker-compose.yml up -d --wait`) starts Postgres (5432), Redis (host port 6380), Mailpit (SMTP 1025, http://localhost:8025); `pnpm services:down` · `pnpm services:logs`. The compose file and `.env.example` already exist, extend them rather than replacing them
 - `pnpm dev` runs all apps · `pnpm --filter api dev` runs one
 - `pnpm lint` · `pnpm typecheck` · `pnpm test` · `pnpm test:int` (real Postgres via Testcontainers, needs Docker) · `pnpm test:e2e`
-- `pnpm --filter db generate` creates a migration from schema changes · `pnpm --filter db migrate` applies it · `pnpm --filter db seed`
+- `pnpm --filter db generate` creates a migration from schema changes · `pnpm --filter db migrate` applies it · `pnpm --filter db seed` adds the English demo gym (local only) · `pnpm --filter db reset` wipes the local database, migrates and seeds
 - `pnpm --filter api openapi && pnpm --filter web gen:api` regenerates the API client after changing endpoints
 
 ## Rules that must never be broken
