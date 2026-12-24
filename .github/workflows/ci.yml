@@ -20,6 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -39,6 +40,35 @@ jobs:
       - run: pnpm typecheck
 
       - run: pnpm test
+
+      - name: Integration tests against Postgres
+        run: pnpm test:int
+
+      - name: Migrations match the schema
+        run: |
+          pnpm --filter db generate
+          if [[ -n "$(git status --porcelain -- packages/db/migrations)" ]]; then
+            git status --short -- packages/db/migrations
+            echo "::error::The Drizzle schema changed without a migration. Run 'pnpm --filter db generate' and commit the result."
+            exit 1
+          fi
+
+      - name: Committed migrations are never changed
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only --diff-filter=MDR "origin/$BASE_REF...HEAD" -- packages/db/migrations ':!packages/db/migrations/meta/_journal.json')
+          if [[ -n "$changed" ]]; then
+            echo "$changed"
+            echo "::error::Applied migrations and their snapshots must not be edited, renamed or deleted. Change the schema and generate a new migration."
+            exit 1
+          fi
+          base_journal="$RUNNER_TEMP/base-journal.json"
+          if ! git show "origin/$BASE_REF:packages/db/migrations/meta/_journal.json" > "$base_journal" 2>/dev/null; then
+            echo '{"entries":[]}' > "$base_journal"
+          fi
+          node .github/scripts/check-migration-journal.mjs "$base_journal" packages/db/migrations/meta/_journal.json
 
   pr-title:
     name: PR title follows Conventional Commits
