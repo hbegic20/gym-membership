@@ -44,6 +44,17 @@ jobs:
       - name: Integration tests against Postgres
         run: pnpm test:int
 
+      - run: pnpm build
+
+      - name: OpenAPI spec matches the API
+        run: |
+          pnpm --filter api openapi
+          if ! git diff --quiet -- apps/api/openapi.json; then
+            git diff --stat -- apps/api/openapi.json
+            echo "::error::apps/api/openapi.json is out of date. Run 'pnpm --filter api openapi' and commit the result."
+            exit 1
+          fi
+
       - name: Migrations match the schema
         run: |
           pnpm --filter db generate
