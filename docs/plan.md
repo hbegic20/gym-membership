@@ -138,7 +138,7 @@ What sets us apart: Bosnian first, KM and cash, reception that works offline, no
 
 ## Database (first version)
 
-Every table carries `org_id`. Money is integer feninga (`5000` = 50,00 KM).
+Every table carries `org_id`, and every reference between tables includes it, so Postgres rejects cross-gym rows ([ADR 0005](adr/0005-database-guards-and-data-types.md)). Money is integer feninga (`5000` = 50,00 KM).
 
 ```mermaid
 erDiagram
@@ -162,18 +162,19 @@ erDiagram
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| organizations | id, slug (unique), name, timezone, default_locale, settings (grace days, capacity, hours) | one row per gym; slug in public links ([ADR 0002](adr/0002-find-gym-by-slug.md)) |
-| users | id, org_id, email (unique across the app), phone, role (owner, reception, trainer, member), locale | login by email code; also Better Auth's user table ([ADR 0004](adr/0004-better-auth-uses-our-users-table.md)), next to sessions, accounts, verifications |
-| members | id, org_id, user_id, name, phone, photo_url, status, rules_version, rules_accepted_at | pending until activated, then computed from memberships; the current rules text and version live in the gym settings |
+| organizations | id, slug (unique), name, time_zone, default_locale, settings (grace days, capacity, rules version), next_member_number | one row per gym; slug in public links ([ADR 0002](adr/0002-find-gym-by-slug.md)) |
+| users | id, org_id, name, email (unique across the app, lowercase), role (owner, reception, trainer, member), locale | login by email code; also Better Auth's user table ([ADR 0004](adr/0004-better-auth-uses-our-users-table.md)), next to sessions, accounts, verifications |
+| members | id, org_id, member_number, user_id, name, phone, photo_url, status, rules_version, rules_accepted_at | member number unique per gym (MBR-0412); status stored and kept current by payments and the nightly job; the current rules version lives in the gym settings |
 | plans | id, org_id, name, price_feninga, type (days, visits), length, archived_at | monthly, student, 12 sessions |
-| memberships | id, org_id, member_id, plan_id, starts_at, ends_at, visits_left, frozen_until | the "paid until" source of truth |
-| payments | id, org_id, member_id, membership_id, amount_feninga, method, taken_by, shift_id, storno_of, storno_reason, created_at | never deleted; not fiscal receipts |
-| shifts | id, org_id, staff_id, opened_at, closed_at, cash_expected_feninga, cash_counted_feninga, note | shift close |
+| memberships | id, org_id, member_id, plan_id, starts_on, ends_on, visits_left, frozen_until | the "paid until" source of truth; dates are calendar `date` columns ([ADR 0005](adr/0005-database-guards-and-data-types.md)) |
+| membership_history | id, org_id, membership_id, change, changed_by, snapshot, changed_at | append-only snapshot after every change |
+| payments | id, org_id, member_id, membership_id, amount_feninga, method, taken_by, shift_id, storno_of, storno_reason, idempotency_key, created_at | append-only, enforced by triggers; storno is a new negative row, once per payment; not fiscal receipts |
+| shifts | id, org_id, staff_id, opened_at, closed_at, cash_expected_feninga, cash_counted_feninga, note | shift close; one open shift per staff member |
 | credentials | id, org_id, member_id, type (qr_secret, card, tag), code, active | lost card set inactive |
 | devices | id, org_id, name, kind (reception_pc, entrance_screen, tablet), token_hash, last_seen | check-in settings page |
 | checkins | id, org_id, member_id, device_id, method, result (ok, warn, denied), at | stats, crowd meter, AI |
 | notifications | id, org_id, member_id, channel, template, locale, sent_at, status | reminders |
-| audit_log | id, org_id, actor_id, action, entity, before, after, at | who changed what |
+| audit_log | id, org_id, actor_id, action, entity, entity_id, before, after, at | who changed what; append-only |
 
 ## Build plan (12 weeks of evenings)
 
