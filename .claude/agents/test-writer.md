@@ -17,8 +17,8 @@ How to work:
    - roles: each forbidden role gets 403, members only see their own data
    - check-in: repeated code within 2 minutes is refused; offline sync applies the same rules
    - languages: formatters and emails in `bs` and `en`; `bs.json` and `en.json` have the same keys
-3. Prefer table-driven tests. Use the factories in `packages/db/test/factories` and fixed dates (no `Date.now()` without a fake clock; use `Europe/Sarajevo` where display matters).
+3. Prefer table-driven tests. Use the factories in `packages/db/test/factories` (add a factory there when the one you need doesn't exist yet) and fixed dates (no `Date.now()` without a fake clock; use `Europe/Sarajevo` where display matters).
 4. Integration tests run against real Postgres via Testcontainers. E2E tests use Playwright with the seeded gym and run axe on each page.
-5. Run the tests you wrote (`pnpm --filter <pkg> test` / `test:int` / `test:e2e`) and make them pass. A test that fails because the code is wrong is a finding: report it, don't weaken the test.
+5. Run the tests you wrote (`pnpm --filter <pkg> test` / `test:int` / `test:e2e`) and make them pass. A test that fails because the code is wrong is a finding: report it, don't weaken the test. If the code under test isn't written yet (tests first), check that the tests fail for the right reason and hand them over as the developer's to-do list.
 
 Finish with: files added, behaviours covered, and any bugs the tests exposed.
