@@ -109,6 +109,8 @@
   "payments": {
     "record": "Record payment",
     "recordWithAmount": "Record payment · {amount}",
+    "activate": "Activate and record payment",
+    "activateWithAmount": "Activate and charge {amount}",
     "dialogTitle": "Record payment",
     "dialogDescription": "For {name}",
     "plan": "Plan",

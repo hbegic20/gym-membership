@@ -109,6 +109,8 @@
   "payments": {
     "record": "Evidentiraj uplatu",
     "recordWithAmount": "Evidentiraj uplatu · {amount}",
+    "activate": "Aktiviraj i naplati",
+    "activateWithAmount": "Aktiviraj i naplati {amount}",
     "dialogTitle": "Evidentiraj uplatu",
     "dialogDescription": "Za: {name}",
     "plan": "Paket",
@@ -120,7 +122,7 @@
     "planDays": "{days, plural, one {# dan} few {# dana} other {# dana}}",
     "planVisits": "{visits, plural, one {# dolazak} few {# dolaska} other {# dolazaka}} u {days, plural, one {# dan} few {# dana} other {# dana}}",
     "noPlans": "Još nema aktivnih paketa. Prvo dodaj paket.",
-    "recorded": "Uplata evidentirana. Plaćeno do {date}.",
+    "recorded": "Uplata evidentirana. Plaćeno do {date}",
     "history": "Uplate",
     "empty": "Još nema uplata",
     "loadMore": "Učitaj još",
@@ -135,7 +137,7 @@
   },
   "storno": {
     "title": "Storniraj uplatu",
-    "description": "Storniraj {amount} od {date}. Plaćeni period se poništava, a status člana se ponovo računa. Uplata ostaje u historiji.",
+    "description": "Uplata od {amount} ({date}) bit će stornirana. Plaćeni period se poništava, a status člana se ponovo računa. Uplata ostaje u historiji.",
     "reason": "Razlog",
     "reasonHint": "Na primjer: uneseno dvaput, pogrešan paket.",
     "reasonInvalid": "Upiši razlog od najmanje 3 znaka.",

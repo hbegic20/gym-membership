@@ -80,7 +80,7 @@ function MemberRows({
               <td className="px-4 py-3 text-body-sm font-semibold">
                 <Link
                   href={`/admin/members/${member.id}`}
-                  className="rounded-sm text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                  className="inline-flex min-h-11 items-center rounded-sm text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
                 >
                   {member.name}
                 </Link>

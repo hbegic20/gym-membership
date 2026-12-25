@@ -12,7 +12,7 @@ import { Button, cn, Dialog, DialogClose, DialogContent, DialogTrigger } from '@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocale, useTranslations } from 'next-intl';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { ApiError, errorMessageKey } from '@/lib/api/errors';
 import { activePlansKey, useActivePlans, useRecordPayment } from './api';
@@ -59,7 +59,7 @@ function Choice({
         value={value}
         checked={checked}
         onChange={onChange}
-        className="size-4 accent-accent"
+        className="size-4 accent-accent focus-visible:outline-none"
       />
       {children}
     </label>
@@ -88,12 +88,7 @@ export function RecordPaymentDialog({
   const method = useWatch({ control: form.control, name: 'method' });
   const activePlans = plans.data ?? [];
   const chosenPlan = activePlans.find((plan) => plan.id === planId);
-
-  useEffect(() => {
-    if (open && !chosenPlan && activePlans[0]) {
-      form.setValue('planId', activePlans[0].id);
-    }
-  }, [open, chosenPlan, activePlans, form]);
+  const activating = member.status === 'pending';
 
   const submit = form.handleSubmit(async (values) => {
     const plan = activePlans.find((candidate) => candidate.id === values.planId);
@@ -125,17 +120,26 @@ export function RecordPaymentDialog({
         setOpen(next);
         if (next) {
           setIdempotencyKey(newIdempotencyKey());
-          form.reset({ planId: activePlans[0]?.id ?? '', method: 'cash' });
+          form.reset({ planId: '', method: 'cash' });
         }
       }}
     >
       <DialogTrigger asChild>
-        <Button>{t('payments.record')}</Button>
+        <Button>{activating ? t('payments.activate') : t('payments.record')}</Button>
       </DialogTrigger>
       <DialogContent
         title={t('payments.dialogTitle')}
         description={t('payments.dialogDescription', { name: member.name })}
         closeLabel={t('payments.close')}
+        onOpenAutoFocus={(event) => {
+          const firstPlan = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+            'input[name="planId"]',
+          );
+          if (firstPlan) {
+            event.preventDefault();
+            firstPlan.focus();
+          }
+        }}
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-5">
           <fieldset className="flex flex-col gap-2">
@@ -196,10 +200,12 @@ export function RecordPaymentDialog({
             </DialogClose>
             <Button type="submit" loading={isSubmitting} disabled={!chosenPlan}>
               {chosenPlan
-                ? t('payments.recordWithAmount', {
+                ? t(activating ? 'payments.activateWithAmount' : 'payments.recordWithAmount', {
                     amount: formatMoney(chosenPlan.priceFeninga, locale, { whole: true }),
                   })
-                : t('payments.record')}
+                : activating
+                  ? t('payments.activate')
+                  : t('payments.record')}
             </Button>
           </div>
         </form>

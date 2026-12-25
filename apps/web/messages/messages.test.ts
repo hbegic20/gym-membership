@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ERROR_CODES, LOCALES, MEMBER_STATUSES } from '@gym/shared';
+import { ERROR_CODES, formatDate, LOCALES, MEMBER_STATUSES } from '@gym/shared';
 import { describe, expect, it } from 'vitest';
 
 type Messages = { [key: string]: string | Messages };
@@ -42,6 +42,15 @@ describe('translation files', () => {
   it('translates every API error code, so the API never needs UI text', () => {
     const missing = ERROR_CODES.filter((code) => !reference.has(`errors.${code}`));
     expect(missing).toEqual([]);
+  });
+
+  it.each(LOCALES)('%s never doubles the full stop after a date that ends in one', (locale) => {
+    const sampleDate = formatDate('2027-01-23', locale);
+    const doubled = [...(byLocale.get(locale) ?? [])]
+      .filter(([, text]) => text.includes('{date}'))
+      .filter(([, text]) => text.replaceAll('{date}', sampleDate).includes('..'))
+      .map(([key]) => key);
+    expect(doubled).toEqual([]);
   });
 
   it('names every member status and every language', () => {

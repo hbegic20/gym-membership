@@ -10,7 +10,8 @@ import {
 import { Card, StatusBadge } from '@gym/ui';
 import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
-import { useState, type ReactNode } from 'react';
+import { ChevronLeft } from 'lucide-react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PaymentHistory } from '@/features/payments/payment-history';
 import { RecordPaymentDialog } from '@/features/payments/record-payment-dialog';
 import { StornoDialog } from '@/features/payments/storno-dialog';
@@ -31,6 +32,18 @@ export function MemberDetail({ initialMember }: { initialMember: Member }) {
   const { data: member } = useMember(initialMember.id, initialMember);
   const [notice, setNotice] = useState<string | null>(null);
   const [reversing, setReversing] = useState<Payment | null>(null);
+  const returnFocusTo = useRef<HTMLElement | null>(null);
+  const historyHeading = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const target = returnFocusTo.current;
+    if (reversing || !target) {
+      return;
+    }
+    returnFocusTo.current = null;
+    const timer = setTimeout(() => target.focus(), 0);
+    return () => clearTimeout(timer);
+  }, [reversing]);
 
   const onRecorded = ({ membership }: RecordedPayment) =>
     setNotice(t('payments.recorded', { date: formatDate(membership.endsOn, locale) }));
@@ -39,8 +52,9 @@ export function MemberDetail({ initialMember }: { initialMember: Member }) {
     <div className="flex flex-col gap-6">
       <Link
         href="/admin/members"
-        className="self-start rounded-sm text-body-sm font-semibold text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        className="inline-flex min-h-11 items-center gap-1 self-start rounded-sm text-body-sm font-semibold text-accent hover:text-accent-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       >
+        <ChevronLeft aria-hidden="true" className="size-4" />
         {t('memberDetail.back')}
       </Link>
       <Card className="flex flex-col gap-5">
@@ -68,8 +82,10 @@ export function MemberDetail({ initialMember }: { initialMember: Member }) {
       </p>
       <PaymentHistory
         memberId={member.id}
-        onReverse={(payment) => {
+        headingRef={historyHeading}
+        onReverse={(payment, trigger) => {
           setNotice(null);
+          returnFocusTo.current = trigger;
           setReversing(payment);
         }}
       />
@@ -79,6 +95,7 @@ export function MemberDetail({ initialMember }: { initialMember: Member }) {
           payment={reversing}
           onClose={() => setReversing(null)}
           onReversed={() => {
+            returnFocusTo.current = historyHeading.current;
             setReversing(null);
             setNotice(t('storno.done'));
           }}

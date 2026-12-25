@@ -20,9 +20,8 @@ const client = vi.hoisted(() => ({ api: { GET: vi.fn(), POST: vi.fn() } }));
 vi.mock('@/lib/api/client', () => client);
 
 const MEMBER_ID = '019b1a2c-3d4e-7f00-8a00-000000000001';
-const RECORD_50_EN = `Record payment · ${formatMoney(5000, 'en', { whole: true })}`;
-const RECORD_50_BS = `Evidentiraj uplatu · ${formatMoney(5000, 'bs', { whole: true })}`;
-
+const ACTIVATE_50_EN = `Activate and charge ${formatMoney(5000, 'en', { whole: true })}`;
+const ACTIVATE_50_BS = `Aktiviraj i naplati ${formatMoney(5000, 'bs', { whole: true })}`;
 const pending: Member = {
   id: MEMBER_ID,
   memberNumber: 42,
@@ -181,10 +180,14 @@ describe('recording a payment', () => {
     renderDetail(locale);
     await userEvent.click(
       screen.getByRole('button', {
-        name: locale === 'en' ? 'Record payment' : 'Evidentiraj uplatu',
+        name: locale === 'en' ? 'Activate and record payment' : 'Aktiviraj i naplati',
       }),
     );
     return screen.getByRole('dialog');
+  }
+
+  async function chooseMonthly(dialog: HTMLElement) {
+    await userEvent.click(await within(dialog).findByRole('radio', { name: /Monthly/ }));
   }
 
   it('shows each plan with its price and length in the user’s language', async () => {
@@ -193,7 +196,19 @@ describe('recording a payment', () => {
     expect(await within(dialog).findByText('30 dana')).toBeInTheDocument();
     expect(within(dialog).getByText('12 dolazaka u 60 dana')).toBeInTheDocument();
     expect(within(dialog).getByText('40 KM')).toBeInTheDocument();
-    expect(within(dialog).getByRole('button', { name: RECORD_50_BS })).toBeInTheDocument();
+    await chooseMonthly(dialog);
+    expect(within(dialog).getByRole('button', { name: ACTIVATE_50_BS })).toBeInTheDocument();
+  });
+
+  it('chooses no plan for the desk and starts on the first one', async () => {
+    const dialog = await openDialog();
+
+    const radios = await within(dialog).findAllByRole('radio', { name: /visits|Monthly/ });
+    expect(radios.every((radio) => !(radio as HTMLInputElement).checked)).toBe(true);
+    expect(
+      within(dialog).getByRole('button', { name: 'Activate and record payment' }),
+    ).toBeDisabled();
+    await waitFor(() => expect(radios[0]).toHaveFocus());
   });
 
   it('sends the plan price and method, then shows the new status and paid-until date', async () => {
@@ -209,8 +224,9 @@ describe('recording a payment', () => {
     );
     const dialog = await openDialog();
 
-    await userEvent.click(await within(dialog).findByLabelText(/Card/));
-    await userEvent.click(within(dialog).getByRole('button', { name: RECORD_50_EN }));
+    await chooseMonthly(dialog);
+    await userEvent.click(within(dialog).getByRole('radio', { name: 'Card' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: ACTIVATE_50_EN }));
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(recordedBodies()).toEqual([
@@ -232,22 +248,23 @@ describe('recording a payment', () => {
   it('retries with the same key after a failure, and a new opening gets a new key', async () => {
     client.api.POST.mockResolvedValue(failure('SERVICE_UNAVAILABLE', 503));
     const dialog = await openDialog();
-    const submit = await within(dialog).findByRole('button', { name: RECORD_50_EN });
+    await chooseMonthly(dialog);
+    const submit = within(dialog).getByRole('button', { name: ACTIVATE_50_EN });
 
     await userEvent.click(submit);
     expect(await within(dialog).findByRole('alert')).toHaveTextContent('The service is busy');
     await userEvent.click(submit);
 
     await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
-    await userEvent.click(screen.getByRole('button', { name: 'Record payment' }));
-    await userEvent.click(
-      await within(screen.getByRole('dialog')).findByRole('button', { name: RECORD_50_EN }),
-    );
+    await userEvent.click(screen.getByRole('button', { name: 'Activate and record payment' }));
+    const reopened = screen.getByRole('dialog');
+    await chooseMonthly(reopened);
+    await userEvent.click(within(reopened).getByRole('button', { name: ACTIVATE_50_EN }));
 
     await waitFor(() => expect(recordedBodies()).toHaveLength(3));
-    const [first, retry, reopened] = recordedBodies().map((body) => body.idempotencyKey);
+    const [first, retry, again] = recordedBodies().map((body) => body.idempotencyKey);
     expect(retry).toBe(first);
-    expect(reopened).not.toBe(first);
+    expect(again).not.toBe(first);
   });
 
   it('reloads the plans when the price changed and explains why', async () => {
@@ -255,15 +272,21 @@ describe('recording a payment', () => {
     const dialog = await openDialog();
     const plansLoads = () =>
       client.api.GET.mock.calls.filter(([path]) => path === '/api/v1/plans').length;
-    await within(dialog).findByText('Monthly');
+    await chooseMonthly(dialog);
     const before = plansLoads();
 
-    await userEvent.click(within(dialog).getByRole('button', { name: RECORD_50_EN }));
+    await userEvent.click(within(dialog).getByRole('button', { name: ACTIVATE_50_EN }));
 
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'The plan price has changed.',
     );
     await waitFor(() => expect(plansLoads()).toBeGreaterThan(before));
+  });
+
+  it('says "record payment" for a member who is already active', async () => {
+    renderDetail('en', { ...pending, status: 'active', paidUntil: '2027-01-22' });
+
+    expect(screen.getByRole('button', { name: 'Record payment' })).toBeInTheDocument();
   });
 });
 
@@ -274,6 +297,14 @@ describe('storno', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Reverse' }));
     return screen.getByRole('dialog', { name: 'Reverse payment' });
   }
+
+  it('gives focus back to Reverse after cancelling', async () => {
+    const dialog = await openStorno();
+
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Reverse' })).toHaveFocus());
+  });
 
   it('needs a reason before reversing', async () => {
     const dialog = await openStorno();

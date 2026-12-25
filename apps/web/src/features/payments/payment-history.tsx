@@ -1,8 +1,9 @@
 'use client';
 
 import { formatDate, formatMoney, formatTime, type Payment } from '@gym/shared';
-import { Button, Card, cn } from '@gym/ui';
+import { Badge, Button, Card, cn } from '@gym/ui';
 import { useLocale, useTranslations } from 'next-intl';
+import type { Ref } from 'react';
 import { errorMessageKey } from '@/lib/api/errors';
 import { useMemberPayments } from './api';
 
@@ -14,10 +15,12 @@ export function reversiblePaymentId(payments: Payment[]): string | null {
 
 export function PaymentHistory({
   memberId,
+  headingRef,
   onReverse,
 }: {
   memberId: string;
-  onReverse: (payment: Payment) => void;
+  headingRef?: Ref<HTMLHeadingElement> | undefined;
+  onReverse: (payment: Payment, trigger: HTMLButtonElement) => void;
 }) {
   const t = useTranslations('payments');
   const tAll = useTranslations();
@@ -28,8 +31,14 @@ export function PaymentHistory({
   const reversibleId = reversiblePaymentId(rows);
 
   return (
-    <Card className="flex flex-col gap-4">
-      <h2 className="text-heading text-ink">{t('history')}</h2>
+    <Card className="flex flex-col gap-4" aria-busy={payments.isPending || undefined}>
+      <h2
+        ref={headingRef}
+        tabIndex={-1}
+        className="self-start rounded-sm text-heading text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      >
+        {t('history')}
+      </h2>
       {payments.isPending ? (
         <div aria-hidden="true" className="h-24 rounded-md bg-subtle motion-safe:animate-pulse" />
       ) : payments.isError ? (
@@ -47,6 +56,7 @@ export function PaymentHistory({
         <ul className="flex flex-col">
           {rows.map((payment) => {
             const isStorno = payment.stornoOf !== null;
+            const wasReversed = reversed.has(payment.id);
             return (
               <li
                 key={payment.id}
@@ -57,7 +67,7 @@ export function PaymentHistory({
                     className={cn(
                       'text-body-sm font-semibold',
                       isStorno ? 'text-danger' : 'text-ink',
-                      reversed.has(payment.id) && 'text-muted line-through',
+                      wasReversed && 'text-muted line-through',
                     )}
                   >
                     {formatMoney(payment.amountFeninga, locale)}
@@ -73,18 +83,13 @@ export function PaymentHistory({
                   ) : null}
                 </div>
                 <div className="flex items-center gap-2">
-                  {isStorno ? (
-                    <span className="rounded-pill bg-danger-bg px-2.5 py-0.5 text-caption font-semibold text-danger">
-                      {t('reversal')}
-                    </span>
-                  ) : null}
-                  {reversed.has(payment.id) ? (
-                    <span className="rounded-pill bg-subtle px-2.5 py-0.5 text-caption font-semibold text-text2">
-                      {t('reversed')}
-                    </span>
-                  ) : null}
+                  {isStorno ? <Badge tone="danger">{t('reversal')}</Badge> : null}
+                  {wasReversed ? <Badge tone="neutral">{t('reversed')}</Badge> : null}
                   {payment.id === reversibleId ? (
-                    <Button variant="ghost" onClick={() => onReverse(payment)}>
+                    <Button
+                      variant="ghost"
+                      onClick={(event) => onReverse(payment, event.currentTarget)}
+                    >
                       {t('reverse')}
                     </Button>
                   ) : null}

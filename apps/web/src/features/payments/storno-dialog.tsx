@@ -3,6 +3,7 @@
 import {
   formatDate,
   formatMoney,
+  LIMITS,
   stornoPaymentSchema,
   type Payment,
   type RecordedPayment,
@@ -63,11 +64,13 @@ export function StornoDialog({
       tone="danger"
       loading={isSubmitting}
       onConfirm={() => void confirm()}
+      onCloseAutoFocus={(event) => event.preventDefault()}
     >
       <TextField
         label={t('storno.reason')}
         hint={t('storno.reasonHint')}
         autoComplete="off"
+        maxLength={LIMITS.stornoReasonMax}
         error={errors.reason ? t('storno.reasonInvalid') : undefined}
         {...form.register('reason')}
       />
