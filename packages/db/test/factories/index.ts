@@ -1,6 +1,10 @@
 import type { Database } from '../../src/client';
+import { createHash, randomBytes } from 'node:crypto';
 import {
   auditLog,
+  checkins,
+  credentials,
+  devices,
   members,
   membershipHistory,
   memberships,
@@ -12,7 +16,11 @@ import {
 } from '../../src/schema';
 
 let sequence = 0;
-const nextSuffix = () => `${Date.now().toString(36)}${(sequence++).toString(36)}`;
+const nextSuffix = () =>
+  `${Date.now().toString(36)}${(sequence++).toString(36)}${randomBytes(3).toString('hex')}`;
+const nextCode = () => `CARD-${nextSuffix().toUpperCase()}`;
+const nextQrHandle = () => randomBytes(8).readBigUInt64BE().toString().padStart(11, '0').slice(-11);
+const newTokenHash = () => createHash('sha256').update(randomBytes(32)).digest('hex');
 
 function only<T>(rows: T[]): T {
   const [row] = rows;
@@ -133,6 +141,64 @@ export function createFactories(db: Database) {
         await db
           .insert(membershipHistory)
           .values({ orgId, membershipId, change: 'created', snapshot: {} })
+          .returning(),
+      ),
+
+    device: async (orgId: string, createdBy: string, overrides: Insert<typeof devices> = {}) =>
+      only(
+        await db
+          .insert(devices)
+          .values({
+            orgId,
+            createdBy,
+            name: 'Front desk',
+            kind: 'reception_pc',
+            tokenHash: newTokenHash(),
+            ...overrides,
+          })
+          .returning(),
+      ),
+
+    card: async (orgId: string, memberId: string, overrides: Insert<typeof credentials> = {}) =>
+      only(
+        await db
+          .insert(credentials)
+          .values({ orgId, memberId, type: 'card', code: nextCode(), ...overrides })
+          .returning(),
+      ),
+
+    qrCredential: async (
+      orgId: string,
+      memberId: string,
+      overrides: Insert<typeof credentials> = {},
+    ) =>
+      only(
+        await db
+          .insert(credentials)
+          .values({
+            orgId,
+            memberId,
+            type: 'qr',
+            qrHandle: nextQrHandle(),
+            qrSecret: 'v1.iv.ciphertext.tag',
+            ...overrides,
+          })
+          .returning(),
+      ),
+
+    checkin: async (orgId: string, memberId: string, overrides: Insert<typeof checkins> = {}) =>
+      only(
+        await db
+          .insert(checkins)
+          .values({
+            orgId,
+            memberId,
+            method: 'card',
+            result: 'ok',
+            reason: 'active',
+            idempotencyKey: `key-${nextSuffix()}`,
+            ...overrides,
+          })
           .returning(),
       ),
 

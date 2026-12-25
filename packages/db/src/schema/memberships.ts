@@ -12,6 +12,7 @@ import {
 } from 'drizzle-orm/pg-core';
 import { users } from './auth';
 import { createdAt, id, instant, timestamps } from './columns';
+import { devices } from './devices';
 import { membershipChangeEnum } from './enums';
 import { members } from './members';
 import { organizations } from './organizations';
@@ -68,6 +69,7 @@ export const membershipHistory = pgTable(
     membershipId: uuid().notNull(),
     change: membershipChangeEnum().notNull(),
     changedBy: uuid(),
+    changedByDeviceId: uuid(),
     snapshot: jsonb().notNull(),
     changedAt: createdAt(),
   },
@@ -81,6 +83,11 @@ export const membershipHistory = pgTable(
       name: 'membership_history_changed_by_same_org_fk',
       columns: [table.orgId, table.changedBy],
       foreignColumns: [users.orgId, users.id],
+    }),
+    foreignKey({
+      name: 'membership_history_changed_by_device_same_org_fk',
+      columns: [table.orgId, table.changedByDeviceId],
+      foreignColumns: [devices.orgId, devices.id],
     }),
     index('membership_history_org_id_membership_id_idx').on(table.orgId, table.membershipId),
   ],

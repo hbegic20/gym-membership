@@ -1,4 +1,15 @@
-import { LOCALES, MEMBER_STATUSES, PAYMENT_METHODS, PLAN_TYPES, USER_ROLES } from '@gym/shared';
+import {
+  CHECKIN_METHODS,
+  CHECKIN_REASONS,
+  CHECKIN_RESULTS,
+  CREDENTIAL_TYPES,
+  DEVICE_KINDS,
+  LOCALES,
+  MEMBER_STATUSES,
+  PAYMENT_METHODS,
+  PLAN_TYPES,
+  USER_ROLES,
+} from '@gym/shared';
 import { pgEnum } from 'drizzle-orm/pg-core';
 
 export const localeEnum = pgEnum('locale', LOCALES);
@@ -20,3 +31,13 @@ export const membershipChangeEnum = pgEnum('membership_change', [
   'corrected',
   'cancelled',
 ]);
+
+export const credentialTypeEnum = pgEnum('credential_type', CREDENTIAL_TYPES);
+
+export const deviceKindEnum = pgEnum('device_kind', DEVICE_KINDS);
+
+export const checkinMethodEnum = pgEnum('checkin_method', CHECKIN_METHODS);
+
+export const checkinResultEnum = pgEnum('checkin_result', CHECKIN_RESULTS);
+
+export const checkinReasonEnum = pgEnum('checkin_reason', CHECKIN_REASONS);

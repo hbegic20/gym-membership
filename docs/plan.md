@@ -167,14 +167,14 @@ erDiagram
 | members | id, org_id, member_number, user_id, name, phone, photo_url, status, rules_version, rules_accepted_at | member number unique per gym (MBR-0412); status stored and kept current by payments and the nightly job; the current rules version lives in the gym settings |
 | plans | id, org_id, name, price_feninga, type (days, visits), length, archived_at | monthly, student, 12 sessions |
 | memberships | id, org_id, member_id, plan_id, starts_on, ends_on, visits_left, frozen_until | the "paid until" source of truth; dates are calendar `date` columns ([ADR 0005](adr/0005-database-guards-and-data-types.md)) |
-| membership_history | id, org_id, membership_id, change, changed_by, snapshot, changed_at | append-only snapshot after every change |
+| membership_history | id, org_id, membership_id, change, changed_by, changed_by_device_id, snapshot, changed_at | append-only snapshot after every change |
 | payments | id, org_id, member_id, membership_id, amount_feninga, method, taken_by, shift_id, storno_of, storno_reason, idempotency_key, created_at | append-only, enforced by triggers; storno is a new negative row, once per payment; not fiscal receipts |
 | shifts | id, org_id, staff_id, opened_at, closed_at, cash_expected_feninga, cash_counted_feninga, note | shift close; one open shift per staff member |
-| credentials | id, org_id, member_id, type (qr_secret, card, tag), code, active | lost card set inactive |
-| devices | id, org_id, name, kind (reception_pc, entrance_screen, tablet), token_hash, last_seen | check-in settings page |
-| checkins | id, org_id, member_id, device_id, method, result (ok, warn, denied), at | stats, crowd meter, AI |
+| credentials | id, org_id, member_id, type (qr, card, tag), code, qr_handle, qr_secret, issued_by, blocked_at, blocked_by, block_reason | one active per type per member; codes and handles never reused in a gym, also after blocking; a block can't be undone; QR secret encrypted ([ADR 0009](adr/0009-check-in-codes-devices-and-entry-rules.md)) |
+| devices | id, org_id, name, kind (reception_pc, entrance_screen, tablet), token_hash, created_by, last_seen_at, revoked_at, revoked_by | revoked, never deleted; token stored as a SHA-256 hash, unique across the app |
+| checkins | id, org_id, member_id, membership_id, credential_id, device_id, staff_id, method, result (ok, warn, denied), reason, visits_left_after, override_of, override_reason, offline, idempotency_key, at, created_at | append-only; an override is a new row pointing at a denied one, once; `at` is the scan time, `created_at` when the server got it; stats, crowd meter, AI |
 | notifications | id, org_id, member_id, channel, template, locale, sent_at, status | reminders |
-| audit_log | id, org_id, actor_id, action, entity, entity_id, before, after, at | who changed what; append-only |
+| audit_log | id, org_id, actor_id, actor_device_id, action, entity, entity_id, before, after, at | who changed what; append-only |
 
 ## Build plan (12 weeks of evenings)
 
