@@ -7,4 +7,5 @@ export * from './format/money';
 export * from './format/date';
 export * from './format/member-number';
 export * from './totp';
+export * from './scan-code';
 export * from './schemas';
