@@ -14,6 +14,7 @@ import { ErrorFilter } from './errors/error.filter';
 import { HealthController } from './health/health.controller';
 import { loggerOptions } from './logging/logger';
 import { MeModule } from './modules/me/me.module';
+import { MembersModule } from './modules/members/members.module';
 import { PlansModule } from './modules/plans/plans.module';
 
 @Module({})
@@ -42,6 +43,7 @@ export class AppModule {
         DatabaseModule,
         AuthModule.forRoot(authOptions),
         MeModule,
+        MembersModule,
         PlansModule,
         ...featureModules,
       ],
