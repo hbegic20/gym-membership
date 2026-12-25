@@ -89,6 +89,7 @@ describe('creating a plan', () => {
       priceFeninga: 5000,
       type: 'days',
       length: 30,
+      validDays: null,
       archivedAt: null,
     });
     const [entry] = await auditOf(plan.id);
@@ -99,6 +100,20 @@ describe('creating a plan', () => {
       before: null,
       after: plan,
     });
+  });
+
+  it('creates a visits plan with how many days it stays valid', async () => {
+    const response = await as(ownerCookie)
+      .post('/plans', {
+        name: uniqueName('12 visits'),
+        priceFeninga: 4000,
+        type: 'visits',
+        length: 12,
+        validDays: 60,
+      })
+      .expect(201);
+
+    expect(response.body).toMatchObject({ type: 'visits', length: 12, validDays: 60 });
   });
 
   it('trims the name', async () => {
@@ -113,6 +128,8 @@ describe('creating a plan', () => {
     ['a negative price', { priceFeninga: -1 }],
     ['an unknown type', { type: 'weeks' }],
     ['too many days', { length: 367 }],
+    ['a validity on a days plan', { validDays: 30 }],
+    ['a visits plan without a validity', { type: 'visits', length: 12 }],
     ['an empty name', { name: '   ' }],
     ['an unknown field', { orgId: MISSING_ID }],
   ])('rejects %s', async (_case, overrides) => {
