@@ -6,4 +6,5 @@ export * from './membership-status';
 export * from './format/money';
 export * from './format/date';
 export * from './format/member-number';
+export * from './totp';
 export * from './schemas';
