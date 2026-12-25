@@ -25,11 +25,11 @@ export function memberStatusOn({ today, graceDays, latest }: MemberStatusInput):
   if (daysOverdue > graceDays) {
     return 'unpaid';
   }
-  if (daysOverdue > 0) {
-    return 'expiring';
-  }
   if (latest.startsOn <= today && latest.visitsLeft === 0) {
     return 'unpaid';
+  }
+  if (daysOverdue > 0) {
+    return 'expiring';
   }
   return daysBetween(today, latest.endsOn) < EXPIRING_WITHIN_DAYS ? 'expiring' : 'active';
 }

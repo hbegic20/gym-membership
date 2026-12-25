@@ -28,6 +28,7 @@ describe('memberStatusOn', () => {
     ['long unpaid', period({ startsOn: '2026-10-01', endsOn: '2026-10-30' }), 'unpaid'],
     ['visits left', period({ visitsLeft: 4 }), 'active'],
     ['no visits left', period({ visitsLeft: 0 }), 'unpaid'],
+    ['no visits left in the grace days', period({ endsOn: '2026-12-23', visitsLeft: 0 }), 'unpaid'],
     [
       'no visits left on a period that starts later',
       period({ startsOn: '2026-12-25', endsOn: '2027-02-22', visitsLeft: 0 }),
