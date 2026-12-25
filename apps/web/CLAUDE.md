@@ -1,5 +1,10 @@
 # apps/web (Next.js 16, App Router)
 
+## Next.js 16
+- Next 16 changed APIs and conventions (for example `src/proxy.ts` replaces middleware, `cookies()` and `headers()` are async). It ships its docs in `node_modules/next/dist/docs/`: read the relevant guide before using a Next API.
+- `/api/*` is proxied to the API by `src/proxy.ts` at runtime (`API_URL`), so the browser only talks to the web origin and the session cookie stays first-party. Server components call the API directly with `serverApi()`, forwarding the cookie.
+- `agentRules` and `experimental.agentUpgrade` are off in `next.config.ts`: agent instructions live in these CLAUDE.md files.
+
 ## Routes
 Route paths are English and the same in every language (no locale prefix; the language comes from the user's preference).
 - `src/app/(public)` /join (register), /login, /install
