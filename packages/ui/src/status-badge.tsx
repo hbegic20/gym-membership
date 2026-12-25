@@ -12,7 +12,7 @@ const STATUS_STYLES: Record<MemberStatus, { badge: string; dot: string }> = {
 export interface StatusBadgeProps {
   status: MemberStatus;
   label: string;
-  className?: string;
+  className?: string | undefined;
 }
 
 export function StatusBadge({ status, label, className }: StatusBadgeProps) {

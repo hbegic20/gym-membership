@@ -3,8 +3,8 @@ import { cn } from './cn';
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
   label: string;
-  hint?: string;
-  error?: string;
+  hint?: string | undefined;
+  error?: string | undefined;
 }
 
 export function TextField({ label, hint, error, className, ...props }: TextFieldProps) {
@@ -34,7 +34,7 @@ export function TextField({ label, hint, error, className, ...props }: TextField
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="text-caption text-danger">
+        <p id={errorId} aria-live="polite" className="text-caption text-danger">
           {error}
         </p>
       ) : null}
