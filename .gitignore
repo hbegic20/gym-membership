@@ -18,3 +18,4 @@ Thumbs.db
 *.log
 .vercel/
 *.code-workspace
+apps/e2e/.auth/

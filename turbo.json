@@ -20,7 +20,8 @@
     },
     "test:e2e": {
       "dependsOn": ["^build"],
-      "cache": false
+      "cache": false,
+      "passThroughEnv": ["CI", "API_DATABASE_URL", "BETTER_AUTH_SECRET", "MAILPIT_URL"]
     },
     "dev": {
       "cache": false,
