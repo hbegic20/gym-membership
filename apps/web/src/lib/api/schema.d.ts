@@ -49,7 +49,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["MeController_update"];
         trace?: never;
     };
     "/api/v1/members": {
@@ -236,6 +236,50 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The signed-in user and their gym */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        user: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            email: string;
+                            /** @enum {string} */
+                            role: "owner" | "reception" | "trainer" | "member";
+                            /** @enum {string} */
+                            locale: "bs" | "en";
+                        };
+                        gym: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            slug: string;
+                        };
+                    };
+                };
+            };
+        };
+    };
+    MeController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    locale: "bs" | "en";
+                };
+            };
+        };
+        responses: {
+            /** @description The signed-in user after the change; the same language changes nothing */
             200: {
                 headers: {
                     [name: string]: unknown;

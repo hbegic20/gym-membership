@@ -1,5 +1,5 @@
 import { auditLog, type Transaction } from '@gym/db';
-import type { Member, Membership, Payment, Plan } from '@gym/shared';
+import type { Me, Member, Membership, Payment, Plan } from '@gym/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { RequestContext } from '../context/request-context';
 
@@ -8,6 +8,7 @@ interface AuditSnapshots {
   membership: Membership;
   payment: Payment;
   plan: Plan;
+  user: Pick<Me['user'], 'id' | 'role' | 'locale'>;
 }
 
 export type AuditEntity = keyof AuditSnapshots;
