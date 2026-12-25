@@ -40,6 +40,16 @@ export const planSchema = z.object({
   archivedAt: instantSchema.nullable(),
 });
 
+export const planListQuerySchema = z.strictObject({
+  includeArchived: z.stringbool().default(false),
+});
+
+export const planListSchema = z.object({
+  items: z.array(planSchema),
+});
+
 export type CreatePlanInput = z.infer<typeof createPlanSchema>;
 export type UpdatePlanInput = z.infer<typeof updatePlanSchema>;
 export type Plan = z.infer<typeof planSchema>;
+export type PlanListQuery = z.infer<typeof planListQuerySchema>;
+export type PlanList = z.infer<typeof planListSchema>;
