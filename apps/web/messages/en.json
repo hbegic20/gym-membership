@@ -94,6 +94,56 @@
       "close": "Close"
     }
   },
+  "memberDetail": {
+    "title": "Member",
+    "back": "All members",
+    "number": "Member number",
+    "status": "Status",
+    "paidUntil": "Paid until",
+    "neverPaid": "Never paid",
+    "phone": "Phone",
+    "noPhone": "No phone",
+    "notFound": "We couldn't find this member.",
+    "notFoundHint": "They may belong to another gym, or the link is wrong."
+  },
+  "payments": {
+    "record": "Record payment",
+    "recordWithAmount": "Record payment · {amount}",
+    "dialogTitle": "Record payment",
+    "dialogDescription": "For {name}",
+    "plan": "Plan",
+    "method": "Payment method",
+    "methods": {
+      "cash": "Cash",
+      "card": "Card"
+    },
+    "planDays": "{days, plural, one {# day} other {# days}}",
+    "planVisits": "{visits, plural, one {# visit} other {# visits}} within {days, plural, one {# day} other {# days}}",
+    "noPlans": "There are no active plans yet. Add a plan first.",
+    "recorded": "Payment recorded. Paid until {date}.",
+    "history": "Payments",
+    "empty": "No payments yet",
+    "loadMore": "Load more",
+    "loadFailed": "The payments couldn't be loaded.",
+    "retry": "Try again",
+    "reversal": "Reversal",
+    "reversed": "Reversed",
+    "reason": "Reason: {reason}",
+    "reverse": "Reverse",
+    "cancel": "Cancel",
+    "close": "Close"
+  },
+  "storno": {
+    "title": "Reverse payment",
+    "description": "Reverse {amount} from {date}. The paid period is cancelled and the member's status is worked out again. The payment stays in the history.",
+    "reason": "Reason",
+    "reasonHint": "For example: entered twice, wrong plan.",
+    "reasonInvalid": "Write a reason of at least 3 characters.",
+    "confirm": "Reverse payment",
+    "cancel": "Cancel",
+    "close": "Close",
+    "done": "Payment reversed."
+  },
   "statuses": {
     "active": "Active",
     "expiring": "Expiring soon",

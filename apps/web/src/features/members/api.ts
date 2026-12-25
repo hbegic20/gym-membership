@@ -1,5 +1,5 @@
 import type { CreateMemberInput, Member, MemberStatus } from '@gym/shared';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { toApiError } from '@/lib/api/errors';
 
@@ -11,6 +11,27 @@ export interface MemberFilters {
 }
 
 export const membersKey = ['members'] as const;
+
+export function memberKey(id: string) {
+  return ['member', id] as const;
+}
+
+export function useMember(id: string, initialData: Member) {
+  return useQuery({
+    queryKey: memberKey(id),
+    initialData,
+    queryFn: async ({ signal }) => {
+      const { data, error, response } = await api.GET('/api/v1/members/{id}', {
+        params: { path: { id } },
+        signal,
+      });
+      if (!data) {
+        throw toApiError(error, response.status);
+      }
+      return data;
+    },
+  });
+}
 
 export function useMembers(filters: MemberFilters) {
   return useInfiniteQuery({

@@ -8,6 +8,7 @@ import {
   type MemberStatus,
 } from '@gym/shared';
 import { Button, Card, cn, FilterChips, StatusBadge, TextField } from '@gym/ui';
+import Link from 'next/link';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -76,7 +77,14 @@ function MemberRows({
               <td className="px-4 py-3 font-mono text-code whitespace-nowrap text-text2">
                 {formatMemberNumber(member.memberNumber)}
               </td>
-              <td className="px-4 py-3 text-body-sm font-semibold text-ink">{member.name}</td>
+              <td className="px-4 py-3 text-body-sm font-semibold">
+                <Link
+                  href={`/admin/members/${member.id}`}
+                  className="rounded-sm text-ink hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                >
+                  {member.name}
+                </Link>
+              </td>
               <td className="px-4 py-3 text-body-sm text-text2">
                 {member.phone ?? t('members.none')}
               </td>
@@ -95,21 +103,26 @@ function MemberRows({
           <li
             key={member.id}
             className={cn(
-              'flex flex-col gap-1 border-t border-subtle px-4 py-3 first:border-t-0',
+              'border-t border-subtle first:border-t-0',
               member.id === highlightId && 'bg-accent-soft',
             )}
           >
-            <div className="flex items-start justify-between gap-3">
-              <span className="text-body-sm font-semibold text-ink">{member.name}</span>
-              <StatusBadge status={member.status} label={t(`statuses.${member.status}`)} />
-            </div>
-            <span className="font-mono text-code text-text2">
-              {formatMemberNumber(member.memberNumber)}
-            </span>
-            <span className="text-caption text-muted">
-              {member.phone ? `${member.phone} · ` : null}
-              {t('members.columns.paidUntil')} <PaidUntil member={member} />
-            </span>
+            <Link
+              href={`/admin/members/${member.id}`}
+              className="flex flex-col gap-1 px-4 py-3 hover:bg-subtle2 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <span className="text-body-sm font-semibold text-ink">{member.name}</span>
+                <StatusBadge status={member.status} label={t(`statuses.${member.status}`)} />
+              </div>
+              <span className="font-mono text-code text-text2">
+                {formatMemberNumber(member.memberNumber)}
+              </span>
+              <span className="text-caption text-muted">
+                {member.phone ? `${member.phone} · ` : null}
+                {t('members.columns.paidUntil')} <PaidUntil member={member} />
+              </span>
+            </Link>
           </li>
         ))}
       </ul>

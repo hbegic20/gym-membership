@@ -94,6 +94,56 @@
       "close": "Zatvori"
     }
   },
+  "memberDetail": {
+    "title": "Član",
+    "back": "Svi članovi",
+    "number": "Članski broj",
+    "status": "Status",
+    "paidUntil": "Plaćeno do",
+    "neverPaid": "Još nije plaćeno",
+    "phone": "Telefon",
+    "noPhone": "Bez telefona",
+    "notFound": "Nismo pronašli ovog člana.",
+    "notFoundHint": "Možda pripada drugoj teretani ili je link pogrešan."
+  },
+  "payments": {
+    "record": "Evidentiraj uplatu",
+    "recordWithAmount": "Evidentiraj uplatu · {amount}",
+    "dialogTitle": "Evidentiraj uplatu",
+    "dialogDescription": "Za: {name}",
+    "plan": "Paket",
+    "method": "Način plaćanja",
+    "methods": {
+      "cash": "Gotovina",
+      "card": "Kartica"
+    },
+    "planDays": "{days, plural, one {# dan} few {# dana} other {# dana}}",
+    "planVisits": "{visits, plural, one {# dolazak} few {# dolaska} other {# dolazaka}} u {days, plural, one {# dan} few {# dana} other {# dana}}",
+    "noPlans": "Još nema aktivnih paketa. Prvo dodaj paket.",
+    "recorded": "Uplata evidentirana. Plaćeno do {date}.",
+    "history": "Uplate",
+    "empty": "Još nema uplata",
+    "loadMore": "Učitaj još",
+    "loadFailed": "Uplate nije moguće učitati.",
+    "retry": "Pokušaj ponovo",
+    "reversal": "Storno",
+    "reversed": "Stornirano",
+    "reason": "Razlog: {reason}",
+    "reverse": "Storniraj",
+    "cancel": "Odustani",
+    "close": "Zatvori"
+  },
+  "storno": {
+    "title": "Storniraj uplatu",
+    "description": "Storniraj {amount} od {date}. Plaćeni period se poništava, a status člana se ponovo računa. Uplata ostaje u historiji.",
+    "reason": "Razlog",
+    "reasonHint": "Na primjer: uneseno dvaput, pogrešan paket.",
+    "reasonInvalid": "Upiši razlog od najmanje 3 znaka.",
+    "confirm": "Storniraj uplatu",
+    "cancel": "Odustani",
+    "close": "Zatvori",
+    "done": "Uplata stornirana."
+  },
   "statuses": {
     "active": "Aktivan",
     "expiring": "Ističe uskoro",
