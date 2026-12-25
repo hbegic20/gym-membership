@@ -3,6 +3,7 @@ import {
   type Member,
   type Membership,
   type Payment,
+  type PaymentListItem,
   type Plan,
   type RecordedPayment,
 } from '@gym/shared';
@@ -70,6 +71,13 @@ function paymentOf(overrides: Partial<Payment>): Payment {
   };
 }
 
+function listItemOf({
+  planName = 'Monthly',
+  ...overrides
+}: Partial<PaymentListItem>): PaymentListItem {
+  return { ...paymentOf(overrides), planName };
+}
+
 const membership: Membership = {
   id: '019b1a2c-3d4e-7f00-8a00-0000000000m1',
   memberId: MEMBER_ID,
@@ -93,7 +101,7 @@ const failure = (code: string, status: number) => ({
   response: new Response(null, { status }),
 });
 
-let payments: Payment[] = [];
+let payments: PaymentListItem[] = [];
 
 function mockGets() {
   client.api.GET.mockImplementation(async (path: string) => {
@@ -143,14 +151,14 @@ describe('member header and history', () => {
 
   it('lists a payment and its reversal in Bosnian, and offers no further reversal', async () => {
     payments = [
-      paymentOf({
+      listItemOf({
         id: 'storno',
         amountFeninga: -5000,
         stornoOf: 'original',
         stornoReason: 'Duplicate entry',
         createdAt: '2026-12-24T09:30:00.000Z',
       }),
-      paymentOf({ id: 'original' }),
+      listItemOf({ id: 'original' }),
     ];
     renderDetail('bs');
 
@@ -159,15 +167,31 @@ describe('member header and history', () => {
     expect(screen.getByText('Storno')).toBeInTheDocument();
     expect(screen.getByText('Stornirano')).toBeInTheDocument();
     expect(screen.getByText('Razlog: Duplicate entry')).toBeInTheDocument();
-    expect(screen.getAllByText(/24\. 12\. 2026\./)).toHaveLength(2);
+    expect(screen.getAllByText('Monthly · 24. 12. 2026. · 10:15 · Gotovina')).toHaveLength(1);
+    expect(screen.getAllByText(/^Monthly · 24\. 12\. 2026\. · 10:\d\d · Gotovina$/)).toHaveLength(
+      2,
+    );
     expect(screen.queryByRole('button', { name: 'Storniraj' })).not.toBeInTheDocument();
   });
 
+  it('shows the plan name as typed and leaves it out when there is none', async () => {
+    payments = [
+      listItemOf({ id: 'newest', planName: 'Morning & weekend', method: 'card' }),
+      listItemOf({ id: 'older', planName: null, createdAt: '2026-12-23T17:05:00.000Z' }),
+    ];
+    renderDetail('en');
+
+    expect(
+      await screen.findByText('Morning & weekend · 24 Dec 2026 · 10:15 · Card'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('23 Dec 2026 · 18:05 · Cash')).toBeInTheDocument();
+  });
+
   it('offers a reversal only on the newest payment that is not reversed', () => {
-    const newest = paymentOf({ id: 'newest', createdAt: '2026-12-24T10:00:00.000Z' });
-    const reversedOne = paymentOf({ id: 'reversed' });
-    const storno = paymentOf({ id: 'storno', stornoOf: 'reversed', amountFeninga: -5000 });
-    const older = paymentOf({ id: 'older' });
+    const newest = listItemOf({ id: 'newest', createdAt: '2026-12-24T10:00:00.000Z' });
+    const reversedOne = listItemOf({ id: 'reversed' });
+    const storno = listItemOf({ id: 'storno', stornoOf: 'reversed', amountFeninga: -5000 });
+    const older = listItemOf({ id: 'older' });
 
     expect(reversiblePaymentId([newest, storno, reversedOne, older])).toBe('newest');
     expect(reversiblePaymentId([storno, reversedOne, older])).toBe('older');
@@ -292,7 +316,7 @@ describe('recording a payment', () => {
 
 describe('storno', () => {
   async function openStorno() {
-    payments = [paymentOf({ id: 'newest' })];
+    payments = [listItemOf({ id: 'newest' })];
     renderDetail();
     await userEvent.click(await screen.findByRole('button', { name: 'Reverse' }));
     return screen.getByRole('dialog', { name: 'Reverse payment' });
