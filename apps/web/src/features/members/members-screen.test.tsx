@@ -64,6 +64,7 @@ function renderScreen(locale: 'en' | 'bs' = 'en') {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  window.history.replaceState(null, '', '/admin/members');
   client.api.GET.mockResolvedValue(page([alex, sam]));
 });
 
@@ -97,7 +98,10 @@ describe('members list', () => {
     await userEvent.type(screen.getByLabelText('Search'), '  mbr-0007 ');
 
     await waitFor(() => expect(lastQuery()).toMatchObject({ q: 'mbr-0007' }));
-    expect(router.replace).toHaveBeenLastCalledWith('/admin/members?q=mbr-0007', { scroll: false });
+    expect(`${window.location.pathname}${window.location.search}`).toBe(
+      '/admin/members?q=mbr-0007',
+    );
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it('filters by status', async () => {
@@ -120,6 +124,7 @@ describe('members list', () => {
     expect(await screen.findAllByText('Sam Smith')).not.toHaveLength(0);
     expect(lastQuery()).toMatchObject({ cursor: 'next-page' });
     expect(screen.queryByRole('button', { name: 'Load more' })).not.toBeInTheDocument();
+    expect(screen.getByText('2 members shown')).toHaveFocus();
   });
 
   it('tells an empty gym apart from a search without matches', async () => {
@@ -130,6 +135,10 @@ describe('members list', () => {
 
     await userEvent.type(screen.getByLabelText('Search'), 'nobody');
     expect(await screen.findByText('No members match')).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(screen.getByLabelText('Search')).toHaveValue('');
+    expect(await screen.findByText('No members yet')).toBeInTheDocument();
   });
 
   it('explains a failed load in the user’s language and can try again', async () => {
@@ -155,6 +164,12 @@ describe('adding a member', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add member' }));
     return screen.getByRole('dialog', { name: 'New member' });
   }
+
+  it('starts in the name field', async () => {
+    const dialog = await openDialog();
+
+    expect(within(dialog).getByLabelText('Full name')).toHaveFocus();
+  });
 
   it('asks for a name and a valid phone before sending', async () => {
     const dialog = await openDialog();

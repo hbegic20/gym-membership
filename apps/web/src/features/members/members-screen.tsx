@@ -2,7 +2,7 @@
 
 import { formatMemberNumber, type Member, type MemberStatus } from '@gym/shared';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { AddMemberDialog } from './add-member-dialog';
 import { MembersList } from './members-list';
 
@@ -15,6 +15,7 @@ export function MembersScreen({
 }) {
   const t = useTranslations('members');
   const [added, setAdded] = useState<Member | null>(null);
+  const clearAdded = useCallback(() => setAdded(null), []);
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -26,7 +27,12 @@ export function MembersScreen({
           ? t('added', { name: added.name, number: formatMemberNumber(added.memberNumber) })
           : null}
       </p>
-      <MembersList initialQuery={initialQuery} initialStatus={initialStatus} />
+      <MembersList
+        initialQuery={initialQuery}
+        initialStatus={initialStatus}
+        highlightId={added?.id}
+        onFiltersChange={clearAdded}
+      />
     </div>
   );
 }

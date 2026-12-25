@@ -51,6 +51,10 @@ export function AddMemberDialog({ onAdded }: { onAdded: (member: Member) => void
         title={t('members.addDialog.title')}
         description={t('members.addDialog.description')}
         closeLabel={t('members.addDialog.close')}
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          form.setFocus('name');
+        }}
       >
         <form onSubmit={submit} noValidate className="flex flex-col gap-4">
           <TextField
