@@ -4,3 +4,6 @@ export * from './plan';
 export * from './payment';
 export * from './me';
 export * from './auth';
+export * from './credential';
+export * from './device';
+export * from './checkin';
