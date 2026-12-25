@@ -14,6 +14,7 @@ const apiEnv = {
     process.env.API_DATABASE_URL ?? 'postgresql://gym_api:gym_api@localhost:5432/gym_membership',
   BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? randomBytes(32).toString('base64'),
   BETTER_AUTH_URL: API_URL,
+  QR_SECRET_KEY: process.env.QR_SECRET_KEY ?? randomBytes(32).toString('base64'),
   SMTP_HOST: 'localhost',
   SMTP_PORT: '1025',
   EMAIL_FROM: 'Članarina <no-reply@example.com>',

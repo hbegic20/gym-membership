@@ -21,7 +21,13 @@
     "test:e2e": {
       "dependsOn": ["^build"],
       "cache": false,
-      "passThroughEnv": ["CI", "API_DATABASE_URL", "BETTER_AUTH_SECRET", "MAILPIT_URL"]
+      "passThroughEnv": [
+        "CI",
+        "API_DATABASE_URL",
+        "BETTER_AUTH_SECRET",
+        "QR_SECRET_KEY",
+        "MAILPIT_URL"
+      ]
     },
     "dev": {
       "cache": false,

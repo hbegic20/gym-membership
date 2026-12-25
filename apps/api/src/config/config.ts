@@ -1,8 +1,11 @@
+import { createSecretKey, type KeyObject } from 'node:crypto';
 import { z } from 'zod';
 
 export const APP_CONFIG = Symbol('APP_CONFIG');
 
 const LOG_LEVELS = ['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'] as const;
+
+const BASE64_OF_32_BYTES = /^[A-Za-z0-9+/]{43}=$/;
 
 const environmentSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']),
@@ -17,6 +20,9 @@ const environmentSchema = z.object({
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
   BETTER_AUTH_SECRET: z.string().min(32, { message: 'must be at least 32 characters' }),
   BETTER_AUTH_URL: z.url(),
+  QR_SECRET_KEY: z.string().regex(BASE64_OF_32_BYTES, {
+    message: 'must be 32 random bytes in base64, from: openssl rand -base64 32',
+  }),
   SMTP_HOST: z.string().min(1),
   SMTP_PORT: z.coerce.number().int().min(1).max(65_535),
   SMTP_SECURE: z.stringbool().default(false),
@@ -54,6 +60,7 @@ export interface AppConfig {
   rateLimitPerMinute: number;
   authSecret: string;
   authUrl: string;
+  qrSecretKey: KeyObject;
   smtp: SmtpConfig;
   emailFrom: string;
   authLimits: AuthLimits;
@@ -99,6 +106,10 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
   if (env.NODE_ENV === 'production' && authUrl.protocol !== 'https:') {
     fail('BETTER_AUTH_URL must use https in production.');
   }
+  const qrSecretKey = Buffer.from(env.QR_SECRET_KEY, 'base64');
+  if (env.NODE_ENV === 'production' && qrSecretKey.every((byte) => byte === qrSecretKey[0])) {
+    fail('QR_SECRET_KEY must be random in production, not a placeholder or test key.');
+  }
   if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
     fail('SMTP_USER and SMTP_PASSWORD must be set together.');
   }
@@ -113,6 +124,7 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     rateLimitPerMinute: env.RATE_LIMIT_PER_MINUTE,
     authSecret: env.BETTER_AUTH_SECRET,
     authUrl: authUrl.origin,
+    qrSecretKey: createSecretKey(qrSecretKey),
     smtp: {
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,

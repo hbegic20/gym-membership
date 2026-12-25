@@ -23,6 +23,8 @@ const SENSITIVE_FIELDS = [
   'deviceToken',
   'secret',
   'qrSecret',
+  'qrSecretKey',
+  'authSecret',
 ];
 
 export const REDACTED_PATHS = [
