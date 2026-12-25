@@ -40,7 +40,12 @@
   "admin": {
     "title": "Overview",
     "greeting": "Hello, {name}",
-    "comingSoon": "Members, payments and today's numbers will appear here."
+    "comingSoon": "Members, payments and today's numbers will appear here.",
+    "nav": {
+      "label": "Main menu",
+      "overview": "Overview",
+      "members": "Members"
+    }
   },
   "reception": {
     "title": "Reception",
@@ -50,6 +55,43 @@
     "title": "My membership",
     "greeting": "Hi, {name}",
     "comingSoon": "Your member card and membership will appear here."
+  },
+  "members": {
+    "title": "Members",
+    "add": "Add member",
+    "search": "Search",
+    "searchHint": "Name, phone, member number or email",
+    "filterLabel": "Status",
+    "all": "All",
+    "none": "—",
+    "columns": {
+      "number": "Number",
+      "name": "Name",
+      "phone": "Phone",
+      "status": "Status",
+      "paidUntil": "Paid until"
+    },
+    "shown": "{count, plural, one {# member shown} other {# members shown}}",
+    "loading": "Loading members…",
+    "empty": "No members yet",
+    "emptyHint": "Add the first member to start recording payments.",
+    "noMatches": "No members match",
+    "noMatchesHint": "Try another name, number or status.",
+    "loadFailed": "The members couldn't be loaded.",
+    "retry": "Try again",
+    "loadMore": "Load more",
+    "added": "New member: {name}, {number}.",
+    "addDialog": {
+      "title": "New member",
+      "description": "The name is required. A phone number helps reception find them.",
+      "name": "Full name",
+      "phone": "Phone (optional)",
+      "nameInvalid": "Enter the member's name.",
+      "phoneInvalid": "Enter a phone number with 6 to 15 digits.",
+      "submit": "Add member",
+      "cancel": "Cancel",
+      "close": "Close"
+    }
   },
   "statuses": {
     "active": "Active",

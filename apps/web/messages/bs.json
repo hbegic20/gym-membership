@@ -40,7 +40,12 @@
   "admin": {
     "title": "Pregled",
     "greeting": "Zdravo, {name}",
-    "comingSoon": "Ovdje će biti članovi, uplate i današnji brojevi."
+    "comingSoon": "Ovdje će biti članovi, uplate i današnji brojevi.",
+    "nav": {
+      "label": "Glavni meni",
+      "overview": "Pregled",
+      "members": "Članovi"
+    }
   },
   "reception": {
     "title": "Recepcija",
@@ -50,6 +55,43 @@
     "title": "Moja članarina",
     "greeting": "Zdravo, {name}",
     "comingSoon": "Ovdje će biti tvoja članska kartica i članarina."
+  },
+  "members": {
+    "title": "Članovi",
+    "add": "Dodaj člana",
+    "search": "Pretraga",
+    "searchHint": "Ime, telefon, članski broj ili email",
+    "filterLabel": "Status",
+    "all": "Svi",
+    "none": "—",
+    "columns": {
+      "number": "Broj",
+      "name": "Ime i prezime",
+      "phone": "Telefon",
+      "status": "Status",
+      "paidUntil": "Plaćeno do"
+    },
+    "shown": "{count, plural, one {Prikazan # član} few {Prikazana # člana} other {Prikazano # članova}}",
+    "loading": "Učitavanje članova…",
+    "empty": "Još nema članova",
+    "emptyHint": "Dodaj prvog člana da možeš evidentirati uplate.",
+    "noMatches": "Nijedan član ne odgovara",
+    "noMatchesHint": "Pokušaj s drugim imenom, brojem ili statusom.",
+    "loadFailed": "Članove nije moguće učitati.",
+    "retry": "Pokušaj ponovo",
+    "loadMore": "Učitaj još",
+    "added": "Novi član: {name}, {number}.",
+    "addDialog": {
+      "title": "Novi član",
+      "description": "Ime je obavezno. Broj telefona pomaže recepciji da pronađe člana.",
+      "name": "Ime i prezime",
+      "phone": "Telefon (nije obavezno)",
+      "nameInvalid": "Upiši ime člana.",
+      "phoneInvalid": "Upiši broj telefona sa 6 do 15 cifara.",
+      "submit": "Dodaj člana",
+      "cancel": "Odustani",
+      "close": "Zatvori"
+    }
   },
   "statuses": {
     "active": "Aktivan",
