@@ -15,7 +15,13 @@ import {
 import { Body, Controller, Get, Inject, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../auth/access';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, zodPipe } from '../../validation/zod';
+import {
+  ApiZodBody,
+  ApiZodParam,
+  ApiZodQuery,
+  ApiZodResponse,
+  zodPipe,
+} from '../../validation/zod';
 import { MembersService } from './members.service';
 
 const listQuery = memberListQuerySchema.shape;
@@ -39,6 +45,7 @@ export class MembersController {
 
   @Roles('owner', 'reception')
   @Get(':id')
+  @ApiZodParam('id', idSchema)
   @ApiZodResponse(200, memberSchema, 'The member')
   @ApiZodResponse(404, errorResponseSchema, 'MEMBER_NOT_FOUND')
   get(@Param('id', zodPipe(idSchema)) id: string): Promise<Member> {
@@ -55,6 +62,7 @@ export class MembersController {
 
   @Roles('owner', 'reception')
   @Patch(':id')
+  @ApiZodParam('id', idSchema)
   @ApiZodBody(updateMemberSchema)
   @ApiZodResponse(200, memberSchema, 'The changed member')
   @ApiZodResponse(404, errorResponseSchema, 'MEMBER_NOT_FOUND')

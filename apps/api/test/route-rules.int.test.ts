@@ -4,7 +4,7 @@ import { RouteParamtypes } from '@nestjs/common/internal';
 import { MetadataScanner, ModulesContainer, Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app';
+import { buildOpenApiDocument, createApp } from '../src/app';
 import { ACCESS_RULE } from '../src/auth/access';
 import { ZodValidationPipe } from '../src/validation/zod';
 import { testConfig } from './test-app';
@@ -89,6 +89,28 @@ describe('every route of the app', () => {
     const undeclared = routesOf(app).filter((route) => !route.hasAccessRule);
 
     expect(undeclared.map((route) => route.name)).toEqual([]);
+  });
+
+  it('declares every path parameter in the OpenAPI document, so the web client can send it', () => {
+    const document = buildOpenApiDocument(app);
+    const undeclared = Object.entries(document.paths).flatMap(([path, operations]) => {
+      const placeholders = [...path.matchAll(/\{([^}]+)\}/g)].map((match) => match[1]);
+      return Object.entries(operations as Record<string, { parameters?: unknown[] }>).flatMap(
+        ([method, operation]) => {
+          const declared = new Set(
+            (operation.parameters ?? [])
+              .map((parameter) => parameter as { in?: string; name?: string })
+              .filter((parameter) => parameter.in === 'path')
+              .map((parameter) => parameter.name),
+          );
+          return placeholders
+            .filter((name) => !declared.has(name))
+            .map((name) => `${method.toUpperCase()} ${path} {${name}}`);
+        },
+      );
+    });
+
+    expect(undeclared).toEqual([]);
   });
 
   it('takes request input only as a body, query or param validated with a Zod schema', () => {

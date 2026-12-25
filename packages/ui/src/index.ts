@@ -11,3 +11,5 @@ export {
   type DialogContentProps,
 } from './dialog';
 export { FilterChips, type FilterChipOption, type FilterChipsProps } from './filter-chips';
+export { ConfirmDialog, type ConfirmDialogProps } from './confirm-dialog';
+export { Badge, type BadgeProps } from './badge';
