@@ -9,7 +9,14 @@ import {
   type Database,
   type Transaction,
 } from '@gym/db';
-import type { Membership, Payment, PaymentListQuery, PaymentMethod, PlanType } from '@gym/shared';
+import type {
+  Membership,
+  Payment,
+  PaymentListItem,
+  PaymentListQuery,
+  PaymentMethod,
+  PlanType,
+} from '@gym/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { RequestContext } from '../../context/request-context';
@@ -56,7 +63,7 @@ export type PaymentPageQuery = Omit<PaymentListQuery, 'cursor'> & {
 };
 
 export interface PaymentPage {
-  items: Payment[];
+  items: PaymentListItem[];
   nextAfterId: string | null;
 }
 
@@ -115,8 +122,13 @@ export class PaymentsRepository {
 
   async list(query: PaymentPageQuery): Promise<PaymentPage> {
     const rows = await this.db
-      .select(paymentColumns)
+      .select({ ...paymentColumns, planName: plans.name })
       .from(payments)
+      .leftJoin(
+        memberships,
+        and(eq(memberships.orgId, payments.orgId), eq(memberships.id, payments.membershipId)),
+      )
+      .leftJoin(plans, and(eq(plans.orgId, memberships.orgId), eq(plans.id, memberships.planId)))
       .where(
         and(
           eq(payments.orgId, this.context.orgId),
@@ -127,9 +139,9 @@ export class PaymentsRepository {
       )
       .orderBy(desc(payments.createdAt), desc(payments.id))
       .limit(query.limit + 1);
-    const items = rows.slice(0, query.limit).map((row) => {
+    const items = rows.slice(0, query.limit).map(({ planName, ...row }) => {
       const { takenOn: _takenOn, ...payment } = toPayment(row);
-      return payment;
+      return { ...payment, planName };
     });
     return {
       items,

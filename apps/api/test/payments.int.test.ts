@@ -513,6 +513,42 @@ describe('listing payments', () => {
     expect(rest.nextCursor).toBeNull();
   });
 
+  it('names the plan of each payment and of its storno', async () => {
+    const member = await createMember();
+    const days = await pay(member);
+    const visits = await pay(member, twelveVisits);
+    const reversed = (await storno(visits.payment.id).expect(201)).body as RecordedPayment;
+
+    const list = (await as(receptionCookie).get(`/payments?memberId=${member.id}`).expect(200))
+      .body as PaymentList;
+
+    expect(list.items.map((payment) => [payment.id, payment.planName])).toEqual([
+      [reversed.payment.id, twelveVisits.name],
+      [visits.payment.id, twelveVisits.name],
+      [days.payment.id, monthly.name],
+    ]);
+  });
+
+  it('leaves the plan name empty for a payment without a membership', async () => {
+    const member = await createMember();
+    const [loose] = await owner.db
+      .insert(payments)
+      .values({
+        orgId: gym.id,
+        memberId: member.id,
+        amountFeninga: 100,
+        method: 'card',
+        takenBy: receptionId,
+        idempotencyKey: key(),
+      })
+      .returning();
+
+    const list = (await as(receptionCookie).get(`/payments?memberId=${member.id}`).expect(200))
+      .body as PaymentList;
+
+    expect(list.items).toEqual([expect.objectContaining({ id: loose?.id, planName: null })]);
+  });
+
   it('counts the day from midnight in Sarajevo, not UTC', async () => {
     const member = await createMember();
     const membership = (await pay(member)).membership;
@@ -593,6 +629,26 @@ describe('org isolation', () => {
       .body as PaymentList;
     expect(byMember.items).toEqual([]);
     expect(await paymentsOf(member.id)).toHaveLength(1);
+  });
+
+  it('names only the gym’s own plans in its list', async () => {
+    const member = await createMember();
+    await pay(member);
+    const foreignMember = await createMember(otherOwnerCookie);
+    const foreignPaid = await pay(foreignMember, otherGymPlan, otherOwnerCookie);
+
+    const ours = (await as(receptionCookie).get('/payments?limit=100').expect(200))
+      .body as PaymentList;
+    const theirs = (await as(otherOwnerCookie).get('/payments?limit=100').expect(200))
+      .body as PaymentList;
+
+    const ourPlanNames = new Set(ours.items.map((payment) => payment.planName));
+    expect(ourPlanNames).toContain(monthly.name);
+    expect(ourPlanNames).not.toContain(otherGymPlan.name);
+    expect(ours.items.map((payment) => payment.id)).not.toContain(foreignPaid.payment.id);
+    expect(new Set(theirs.items.map((payment) => payment.planName))).toEqual(
+      new Set([otherGymPlan.name]),
+    );
   });
 
   it('answers the same for a payment that does not exist', async () => {
