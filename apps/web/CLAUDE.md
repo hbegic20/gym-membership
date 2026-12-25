@@ -38,3 +38,4 @@ Middleware protects each group by role. Members can never reach `/admin` or `/re
 - Component tests with Vitest + Testing Library for logic-heavy components.
 - Playwright e2e for: register → activate → scan; payment → shift close; role protection. Run the main flows in every supported locale, and axe on each page.
 - A unit test checks that every `messages/<locale>.json` has exactly the same keys.
+- End-to-end tests live in `apps/e2e` (Playwright + axe). They run on `main` after merge and from the Actions tab ("End-to-end" → Run workflow). Locally: `pnpm services:up && pnpm --filter db reset && pnpm build && pnpm test:e2e`. Tests find elements by their real text from `messages/<locale>.json` (`t(locale, key)` in `apps/e2e/support/i18n.ts`) and run once per locale in `LOCALES`. Sign-ins take turns per email (`oneSignInAtATime`), because a new code cancels the previous one.
