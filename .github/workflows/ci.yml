@@ -55,6 +55,15 @@ jobs:
             exit 1
           fi
 
+      - name: Web API types match the OpenAPI spec
+        run: |
+          pnpm --filter web gen:api
+          if ! git diff --quiet -- apps/web/src/lib/api; then
+            git diff --stat -- apps/web/src/lib/api
+            echo "::error::apps/web/src/lib/api/schema.d.ts is out of date. Run 'pnpm --filter web gen:api' and commit the result."
+            exit 1
+          fi
+
       - name: Migrations match the schema
         run: |
           pnpm --filter db generate
