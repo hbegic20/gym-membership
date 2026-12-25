@@ -17,10 +17,15 @@ export const createPlanSchema = z
     priceFeninga: priceFeningaSchema,
     type: planTypeSchema,
     length: z.int().min(1),
+    validDays: z.int().min(1).max(LIMITS.maxVisitValidDays).optional(),
   })
   .refine((plan) => plan.length <= MAX_LENGTH_BY_TYPE[plan.type], {
     message: 'Plan is too long for its type',
     path: ['length'],
+  })
+  .refine((plan) => (plan.type === 'visits') === (plan.validDays !== undefined), {
+    message: 'Visit plans need validDays, day plans must not have it',
+    path: ['validDays'],
   });
 
 export const updatePlanSchema = z
@@ -37,6 +42,7 @@ export const planSchema = z.object({
   priceFeninga: z.int().min(0),
   type: planTypeSchema,
   length: z.int().min(1),
+  validDays: z.int().min(1).nullable(),
   archivedAt: instantSchema.nullable(),
 });
 

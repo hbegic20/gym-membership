@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { MEMBER_STATUSES } from '../domain';
 import {
+  calendarDateSchema,
   emailSchema,
   idSchema,
   instantSchema,
@@ -45,6 +46,7 @@ export const memberSchema = z.object({
   phone: z.string().nullable(),
   photoUrl: z.string().nullable(),
   status: memberStatusSchema,
+  paidUntil: calendarDateSchema.nullable(),
   hasLogin: z.boolean(),
   createdAt: instantSchema,
 });

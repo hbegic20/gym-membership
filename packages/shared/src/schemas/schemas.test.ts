@@ -187,6 +187,7 @@ describe('members', () => {
       phone: null,
       photoUrl: null,
       status: 'pending',
+      paidUntil: null,
       hasLogin: false,
       createdAt: '2026-12-24T10:00:00.000Z',
     };
@@ -213,8 +214,13 @@ describe('plans', () => {
   it.each([
     [{ type: 'days', length: 366 }, true],
     [{ type: 'days', length: 367 }, false],
-    [{ type: 'visits', length: 100 }, true],
-    [{ type: 'visits', length: 101 }, false],
+    [{ type: 'visits', length: 100, validDays: 60 }, true],
+    [{ type: 'visits', length: 101, validDays: 60 }, false],
+    [{ type: 'visits', length: 12 }, false],
+    [{ type: 'visits', length: 12, validDays: 366 }, true],
+    [{ type: 'visits', length: 12, validDays: 367 }, false],
+    [{ type: 'visits', length: 12, validDays: 0 }, false],
+    [{ type: 'days', length: 30, validDays: 30 }, false],
     [{ length: 0 }, false],
     [{ priceFeninga: 49.99 }, false],
     [{ priceFeninga: 0 }, true],
@@ -252,9 +258,10 @@ describe('payments', () => {
     idempotencyKey: '7b6f1c2e-0d3a-4d5e-9f00-1a2b3c4d5e6f',
   };
 
-  it('accepts a payment with an optional start date', () => {
-    expect(recordPaymentSchema.parse({ ...payment, startsOn: '2026-12-24' }).startsOn).toBe(
-      '2026-12-24',
+  it('accepts a payment and leaves the start date to the server', () => {
+    expect(recordPaymentSchema.parse(payment)).toEqual(payment);
+    expect(recordPaymentSchema.safeParse({ ...payment, startsOn: '2026-12-24' }).success).toBe(
+      false,
     );
   });
 
@@ -266,7 +273,6 @@ describe('payments', () => {
     [{ method: 'crypto' }],
     [{ memberId: 'member-1' }],
     [{ idempotencyKey: 'short' }],
-    [{ startsOn: '2026-02-30' }],
   ])('rejects a payment with %o', (overrides) => {
     expect(recordPaymentSchema.safeParse({ ...payment, ...overrides }).success).toBe(false);
   });
