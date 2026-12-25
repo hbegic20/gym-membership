@@ -1,0 +1,1 @@
+CREATE UNIQUE INDEX "plans_org_id_active_name_unique" ON "plans" USING btree ("org_id",lower("name")) WHERE "plans"."archived_at" is null;

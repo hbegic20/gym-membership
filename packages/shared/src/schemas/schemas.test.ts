@@ -10,6 +10,7 @@ import {
   pageQuerySchema,
   paymentSchema,
   phoneSchema,
+  planListQuerySchema,
   priceFeningaSchema,
   recordPaymentSchema,
   registerMemberSchema,
@@ -202,6 +203,19 @@ describe('plans', () => {
     expect(updatePlanSchema.parse({ priceFeninga: 5500 })).toEqual({ priceFeninga: 5500 });
     expect(updatePlanSchema.safeParse({ type: 'visits' }).success).toBe(false);
     expect(updatePlanSchema.safeParse({}).success).toBe(false);
+  });
+
+  it.each([
+    [{}, false],
+    [{ includeArchived: 'true' }, true],
+    [{ includeArchived: 'false' }, false],
+  ])('reads the list query %o as includeArchived %s', (query, includeArchived) => {
+    expect(planListQuerySchema.parse(query)).toEqual({ includeArchived });
+  });
+
+  it('rejects an unknown list filter or a value that is not a boolean', () => {
+    expect(planListQuerySchema.safeParse({ includeArchived: 'maybe' }).success).toBe(false);
+    expect(planListQuerySchema.safeParse({ type: 'days' }).success).toBe(false);
   });
 });
 

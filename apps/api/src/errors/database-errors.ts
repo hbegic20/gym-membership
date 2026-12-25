@@ -12,9 +12,15 @@ const PUBLIC_CONSTRAINT_FIELDS: Record<string, string> = {
   plans_price_not_negative: 'priceFeninga',
   plans_length_positive: 'length',
   payments_storno_reason_length: 'reason',
+  plans_org_id_active_name_unique: 'name',
 };
 
 const CONSTRAINT_ERRORS: Record<string, { code: ErrorCode; status: number; message: string }> = {
+  plans_org_id_active_name_unique: {
+    code: 'PLAN_NAME_TAKEN',
+    status: 409,
+    message: 'An active plan with this name already exists.',
+  },
   payments_one_storno_per_payment: {
     code: 'PAYMENT_ALREADY_STORNOED',
     status: 409,

@@ -1,149 +1,19 @@
 # Module templates
 
-Replace `Plan` / `plan` / `plans` with the new module's names. Keep the structure; adapt fields and rules. Write the real code without comments.
+The plans module is the template. Copy its files and rename `Plan` / `plan` / `plans`; don't copy code from this page, it only says what each file must keep. Reading the real files avoids a template that drifts from the code.
 
-## packages/db/src/schema/plans.ts
-```ts
-import { pgTable, uuid, text, integer, timestamp, index } from 'drizzle-orm/pg-core';
-import { orgs } from './orgs';
+| File | Copy from | Must keep |
+|---|---|---|
+| Table | `packages/db/src/schema/plans.ts` | `id()`, `orgId` with an index, `unique(<table>_org_id_id_unique)` so other tables can use a same-gym composite foreign key, `...timestamps`, money as `integer` feninga with a `check` that names the rule, `archivedAt: instant()` for rows referenced elsewhere |
+| Zod schemas | `packages/shared/src/schemas/plan.ts` | `z.strictObject` for every input (unknown fields are refused), limits from `LIMITS`, an update schema that lists only the fields that may change and refuses `{}`, a response schema, a list query schema with defaults |
+| Error codes | `packages/shared/src/errors.ts` | `<ENTITY>_NOT_FOUND` and one code per rule; map named constraints in `apps/api/src/errors/database-errors.ts` (`CONSTRAINT_ERRORS`, and `PUBLIC_CONSTRAINT_FIELDS` for the field name) |
+| Repository | `apps/api/src/modules/plans/plans.repository.ts` | every query filtered by `this.context.orgId`, including `update … where` and `select … for update`; writes take the `Transaction`; rows are mapped to the shared response type (dates to ISO strings); `sql\`now()\`` for timestamps the database compares |
+| Service | `apps/api/src/modules/plans/plans.service.ts` | every change in `this.db.transaction()`, rows locked with `findForUpdate` before a rule is checked, `this.audit.record(tx, …)` inside the same transaction, repeated actions (archive twice) return the row without writing or auditing |
+| Controller | `apps/api/src/modules/plans/plans.controller.ts` | an access rule on every route, `zodPipe(schema)` on every `@Body`, `@Query` and `@Param` (`zodPipe(idSchema)` for ids), `ApiZodBody` / `ApiZodQuery` / `ApiZodResponse`, `@HttpCode(200)` for action routes that return the row |
+| Module | `apps/api/src/modules/plans/plans.module.ts` | controller plus service and repository; register it in `src/app.module.ts` |
+| Unit test | `apps/api/src/modules/plans/plans.service.test.ts` | fake repository, audit and `db.transaction`; one test per rule; table-driven where cases repeat |
+| Integration test | `apps/api/test/plans.int.test.ts` | each role, validation, unique names including two requests at once, an audit row with the actor, and the org-isolation block (another gym gets `NOT_FOUND` on every route and changes nothing) |
 
-export const plans = pgTable('plans', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  orgId: uuid('org_id').notNull().references(() => orgs.id),
-  name: text('name').notNull(),
-  priceFeninga: integer('price_feninga').notNull(),
-  createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-  archivedAt: timestamp('archived_at', { withTimezone: true }),
-}, (t) => [index('plans_org_idx').on(t.orgId)]);
-```
+Checks that run on every module without extra work: `test/route-rules.int.test.ts` fails if a route has no access rule or an input without a Zod pipe, and CI fails if `openapi.json` or the migrations are out of date.
 
-## packages/shared/src/plans.ts
-```ts
-import { z } from 'zod';
-
-export const createPlanSchema = z.object({
-  name: z.string().trim().min(2).max(60),
-  priceFeninga: z.number().int().min(0).max(1_000_000),
-});
-export const updatePlanSchema = createPlanSchema.partial();
-export const planSchema = createPlanSchema.extend({ id: z.string().uuid(), archivedAt: z.string().datetime().nullable() });
-
-export type CreatePlan = z.infer<typeof createPlanSchema>;
-export type UpdatePlan = z.infer<typeof updatePlanSchema>;
-export type Plan = z.infer<typeof planSchema>;
-```
-
-## apps/api/src/modules/plans/plans.repository.ts
-```ts
-import { Injectable } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
-import { plans } from '@gym/db';
-import { Db, InjectDb } from '../../db/db.provider';
-import { RequestContext } from '../../context/request-context';
-import type { CreatePlan, UpdatePlan } from '@gym/shared';
-
-@Injectable()
-export class PlansRepository {
-  constructor(@InjectDb() private readonly db: Db, private readonly ctx: RequestContext) {}
-
-  list() {
-    return this.db.select().from(plans)
-      .where(and(eq(plans.orgId, this.ctx.orgId), isNull(plans.archivedAt)));
-  }
-
-  findById(id: string) {
-    return this.db.query.plans.findFirst({ where: and(eq(plans.id, id), eq(plans.orgId, this.ctx.orgId)) });
-  }
-
-  create(input: CreatePlan) {
-    return this.db.insert(plans).values({ ...input, orgId: this.ctx.orgId }).returning();
-  }
-
-  update(id: string, input: UpdatePlan) {
-    return this.db.update(plans).set({ ...input, updatedAt: new Date() })
-      .where(and(eq(plans.id, id), eq(plans.orgId, this.ctx.orgId))).returning();
-  }
-}
-```
-
-## apps/api/src/modules/plans/plans.service.ts
-```ts
-import { Injectable } from '@nestjs/common';
-import { PlansRepository } from './plans.repository';
-import { AppError } from '../../errors/app-error';
-import type { CreatePlan, UpdatePlan } from '@gym/shared';
-
-@Injectable()
-export class PlansService {
-  constructor(private readonly repo: PlansRepository) {}
-
-  list() { return this.repo.list(); }
-
-  async get(id: string) {
-    const plan = await this.repo.findById(id);
-    if (!plan) throw new AppError('PLAN_NOT_FOUND', 404);
-    return plan;
-  }
-
-  async create(input: CreatePlan) {
-    const [plan] = await this.repo.create(input);
-    return plan;
-  }
-
-  async update(id: string, input: UpdatePlan) {
-    await this.get(id);
-    const [plan] = await this.repo.update(id, input);
-    return plan;
-  }
-}
-```
-
-## apps/api/src/modules/plans/plans.controller.ts
-```ts
-import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post } from '@nestjs/common';
-import { createPlanSchema, updatePlanSchema, type CreatePlan, type UpdatePlan } from '@gym/shared';
-import { Roles } from '../../auth/roles.decorator';
-import { ZodValidationPipe } from '../../validation/zod-validation.pipe';
-import { PlansService } from './plans.service';
-
-@Controller('plans')
-export class PlansController {
-  constructor(private readonly plans: PlansService) {}
-
-  @Get()
-  @Roles('owner', 'reception')
-  list() { return this.plans.list(); }
-
-  @Post()
-  @Roles('owner')
-  create(@Body(new ZodValidationPipe(createPlanSchema)) body: CreatePlan) { return this.plans.create(body); }
-
-  @Patch(':id')
-  @Roles('owner')
-  update(@Param('id', ParseUUIDPipe) id: string, @Body(new ZodValidationPipe(updatePlanSchema)) body: UpdatePlan) {
-    return this.plans.update(id, body);
-  }
-}
-```
-
-## apps/api/src/modules/plans/plans.module.ts
-```ts
-import { Module } from '@nestjs/common';
-import { PlansController } from './plans.controller';
-import { PlansService } from './plans.service';
-import { PlansRepository } from './plans.repository';
-
-@Module({ controllers: [PlansController], providers: [PlansService, PlansRepository], exports: [PlansService] })
-export class PlansModule {}
-```
-
-## apps/api/src/modules/plans/plans.int.spec.ts (shape)
-```ts
-describe('plans (integration)', () => {
-  it('lets the owner create and list plans', async () => {});
-  it('returns 403 when reception creates a plan', async () => {});
-  it('never returns plans of another gym', async () => {});
-  it('returns 400 for a price that is not an integer', async () => {});
-});
-```
+Every constructor parameter needs `@Inject(Token)` (ADR 0006). `AuditLog` and `RequestContext` are global; `DATABASE` comes from `src/database/database.module.ts`. Add new audit entities and actions to the types in `src/audit/audit-log.ts`.

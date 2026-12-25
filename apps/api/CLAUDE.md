@@ -10,7 +10,7 @@ Each feature is a module in `src/modules/<name>/`:
 <name>.service.test.ts   unit tests next to the code
 test/<name>.int.test.ts  integration test against real Postgres (Testcontainers)
 ```
-Shared building blocks live in `src/`: `config/` (env validated at startup), `context/RequestContext`, `database/` (`DATABASE` token), `errors/` (`AppError`, the global filter, Postgres error mapping), `validation/zod.ts` (`zodPipe`, `ApiZodBody`, `ApiZodQuery`, `ApiZodResponse`), `logging/`, `health/`.
+Shared building blocks live in `src/`: `audit/` (`AuditLog.record(tx, …)`, ADR 0008), `config/` (env validated at startup), `context/RequestContext`, `database/` (`DATABASE` token), `errors/` (`AppError`, the global filter, Postgres error mapping), `validation/zod.ts` (`zodPipe`, `ApiZodBody`, `ApiZodQuery`, `ApiZodResponse`), `logging/`, `health/`.
 Planned modules: auth, orgs, staff, members, plans, memberships, payments, credentials, checkins, devices, notifications, reports, audit. Look in `src/modules/` for the ones that exist so far. Create new ones with the `new-api-module` skill.
 
 ## Conventions
@@ -20,6 +20,8 @@ Planned modules: auth, orgs, staff, members, plans, memberships, payments, crede
 - **Every route declares who may call it**, from `src/auth/access.ts`: `@Public()`, `@SignedIn()`, `@Roles('owner', 'reception')`, `@AnyStaff()` or `@MemberOnly()` (devices will get `@DeviceToken()`). A route without one answers 500, so nothing is open by accident. The global `AuthGuard` reads the Better Auth session and calls `RequestContext.enter()` with the user's gym, id and role.
 - Login is Better Auth's email OTP under `/api/auth/*` (ADR 0004, 0007): codes are hashed, 6 digits, 10 minutes, 3 tries; no sign-up through login. State-changing requests from another origin are refused before they reach a route.
 - `RequestContext` (a singleton backed by `nestjs-cls`, see ADR 0003) holds `orgId`, `userId`, `role`. Inject it; never take `orgId` from params or body. Reading `orgId` when it is empty throws, and `enter()` works once per request. Public routes resolve the gym from its slug in the context guard (ADR 0002); the worker sets it with `cls.run()` per job.
+- Changes run in `this.db.transaction()`: lock the row with `findForUpdate`, check the rules, write, then `this.audit.record(tx, …)` in the same transaction. Repeating an action that changes nothing (archive twice) returns the row without writing or auditing.
+- Every `@Body`, `@Query` and `@Param` goes through `zodPipe(schema)` (`zodPipe(idSchema)` for ids). `test/route-rules.int.test.ts` fails if one doesn't, or if a route has no access rule.
 - Errors: throw `AppError(code, httpStatus, message?, details?)`. Codes are SCREAMING_SNAKE and listed in `ERROR_CODES` in `@gym/shared` (add new ones there). `message` is short developer English; the web app translates the code into the user's language, the API never returns UI text. Responses are `{ code, message, details?, requestId }`. Postgres errors are mapped in `errors/database-errors.ts`; anything unknown becomes `INTERNAL_ERROR` without its message.
 - Anything slow (email, PDFs, reports) is queued for the worker, never done in the request. Jobs that produce text for people (emails, push, PDFs) take the recipient's `locale` (any value of `Locale`) and render from that locale's template.
 - Names in code, tables, columns and routes are English; user data (names, notes) is stored as typed.

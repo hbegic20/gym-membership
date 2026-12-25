@@ -72,12 +72,12 @@ sequenceDiagram
   C->>C: validate body with shared Zod schema
   C->>S: recordPayment(input)
   S->>S: business rules (plan, amount, membership dates)
-  S->>R: insert payment + update membership (one transaction)
+  S->>R: insert payment + update membership + audit entry (one transaction)
   R->>D: queries filtered by org_id
   D-->>R: rows
   R-->>S: result
   S-->>C: payment
-  C-->>B: 201 Created (audit interceptor logs the change)
+  C-->>B: 201 Created
 ```
 
 | Module | Owns | Notes |
@@ -94,7 +94,7 @@ sequenceDiagram
 | devices | reception PCs, entrance screens, tablets | device tokens |
 | notifications | email + web push in the recipient's language | queued, never inline |
 | reports | dashboard numbers, exports | read-only |
-| audit | change log | interceptor, not by hand |
+| audit | change log | written by the service in the change's transaction (ADR 0008) |
 
 - **Controller:** HTTP only. Zod validation, role guard, calls the service.
 - **Service:** business rules; multi-step changes in one transaction.
