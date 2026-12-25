@@ -15,6 +15,7 @@ export interface ConfirmDialogProps {
   tone?: 'primary' | 'danger';
   loading?: boolean;
   onConfirm: () => void;
+  onCloseAutoFocus?: ((event: Event) => void) | undefined;
   children?: ReactNode;
 }
 
@@ -29,6 +30,7 @@ export function ConfirmDialog({
   tone = 'primary',
   loading = false,
   onConfirm,
+  onCloseAutoFocus,
   children,
 }: ConfirmDialogProps) {
   const form = useRef<HTMLFormElement>(null);
@@ -47,6 +49,7 @@ export function ConfirmDialog({
         title={title}
         description={description}
         closeLabel={closeLabel}
+        onCloseAutoFocus={onCloseAutoFocus}
         onOpenAutoFocus={(event) => {
           event.preventDefault();
           const field = form.current?.querySelector<HTMLElement>('input, textarea, select');

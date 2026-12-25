@@ -15,6 +15,7 @@ export interface DialogContentProps {
   children: ReactNode;
   className?: string | undefined;
   onOpenAutoFocus?: ((event: Event) => void) | undefined;
+  onCloseAutoFocus?: ((event: Event) => void) | undefined;
 }
 
 export function DialogContent({
@@ -24,6 +25,7 @@ export function DialogContent({
   children,
   className,
   onOpenAutoFocus,
+  onCloseAutoFocus,
 }: DialogContentProps) {
   return (
     <RadixDialog.Portal>
@@ -35,6 +37,7 @@ export function DialogContent({
         )}
         {...(description ? {} : { 'aria-describedby': undefined })}
         {...(onOpenAutoFocus ? { onOpenAutoFocus } : {})}
+        {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex flex-col gap-1">
