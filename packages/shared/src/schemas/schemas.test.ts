@@ -7,6 +7,7 @@ import {
   feningaSchema,
   instantSchema,
   memberListQuerySchema,
+  memberListSchema,
   pageQuerySchema,
   paymentSchema,
   phoneSchema,
@@ -169,6 +170,29 @@ describe('members', () => {
 
   it('rejects an update that changes nothing', () => {
     expect(updateMemberSchema.safeParse({}).success).toBe(false);
+  });
+
+  it.each([{ status: 'active' }, { memberNumber: 7 }, { photoUrl: 'https://example.com/a.jpg' }])(
+    'never lets an update set the server-owned field %o',
+    (input) => {
+      expect(updateMemberSchema.safeParse(input).success).toBe(false);
+    },
+  );
+
+  it('marks the last page of a member list with a null cursor', () => {
+    const member = {
+      id: ID,
+      memberNumber: 1,
+      name: 'Alex Adams',
+      phone: null,
+      photoUrl: null,
+      status: 'pending',
+      hasLogin: false,
+      createdAt: '2026-12-24T10:00:00.000Z',
+    };
+
+    expect(memberListSchema.parse({ items: [member], nextCursor: null }).nextCursor).toBeNull();
+    expect(memberListSchema.safeParse({ items: [member] }).success).toBe(false);
   });
 
   it('requires accepting the gym rules to register', () => {
