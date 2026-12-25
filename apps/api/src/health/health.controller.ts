@@ -3,6 +3,7 @@ import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { SkipThrottle } from '@nestjs/throttler';
 import { sql } from 'drizzle-orm';
+import { Public } from '../auth/access';
 import { DATABASE } from '../database/database.module';
 import { AppError } from '../errors/app-error';
 
@@ -10,6 +11,7 @@ const READY_TIMEOUT_MS = 2000;
 const READY_CACHE_MS = 3000;
 
 @ApiTags('health')
+@Public()
 @Controller('health')
 export class HealthController {
   private lastCheck: { at: number; reachable: Promise<boolean> } | null = null;

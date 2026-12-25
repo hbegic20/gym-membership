@@ -15,7 +15,34 @@ const environmentSchema = z.object({
   LOG_LEVEL: z.enum(LOG_LEVELS).default('info'),
   TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().int().min(1).default(300),
+  BETTER_AUTH_SECRET: z.string().min(32, { message: 'must be at least 32 characters' }),
+  BETTER_AUTH_URL: z.url(),
+  SMTP_HOST: z.string().min(1),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65_535),
+  SMTP_SECURE: z.stringbool().default(false),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
+  EMAIL_FROM: z.string().min(3),
+  AUTH_CODE_REQUESTS_PER_10_MINUTES: z.coerce.number().int().min(1).default(5),
+  AUTH_SIGN_INS_PER_10_MINUTES: z.coerce.number().int().min(1).default(10),
+  AUTH_CODES_PER_EMAIL_PER_HOUR: z.coerce.number().int().min(1).default(10),
+  AUTH_CODES_PER_EMAIL_AND_CLIENT_PER_HOUR: z.coerce.number().int().min(1).default(3),
 });
+
+export interface AuthLimits {
+  codeRequestsPerIp: number;
+  signInsPerIp: number;
+  codesPerEmail: number;
+  codesPerEmailAndClient: number;
+}
+
+export interface SmtpConfig {
+  host: string;
+  port: number;
+  secure: boolean;
+  user?: string;
+  password?: string;
+}
 
 export interface AppConfig {
   nodeEnv: 'development' | 'test' | 'production';
@@ -25,6 +52,11 @@ export interface AppConfig {
   logLevel: (typeof LOG_LEVELS)[number];
   trustProxy: number;
   rateLimitPerMinute: number;
+  authSecret: string;
+  authUrl: string;
+  smtp: SmtpConfig;
+  emailFrom: string;
+  authLimits: AuthLimits;
 }
 
 function databaseIdentity(connectionString: string): string | null {
@@ -60,8 +92,15 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
   }
 
   const appUrl = new URL(env.APP_URL);
+  const authUrl = new URL(env.BETTER_AUTH_URL);
   if (env.NODE_ENV === 'production' && appUrl.protocol !== 'https:') {
     fail('APP_URL must use https in production.');
+  }
+  if (env.NODE_ENV === 'production' && authUrl.protocol !== 'https:') {
+    fail('BETTER_AUTH_URL must use https in production.');
+  }
+  if (Boolean(env.SMTP_USER) !== Boolean(env.SMTP_PASSWORD)) {
+    fail('SMTP_USER and SMTP_PASSWORD must be set together.');
   }
 
   return {
@@ -72,5 +111,21 @@ export function loadConfig(environment: NodeJS.ProcessEnv = process.env): AppCon
     logLevel: env.LOG_LEVEL,
     trustProxy: env.TRUST_PROXY,
     rateLimitPerMinute: env.RATE_LIMIT_PER_MINUTE,
+    authSecret: env.BETTER_AUTH_SECRET,
+    authUrl: authUrl.origin,
+    smtp: {
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_SECURE,
+      ...(env.SMTP_USER ? { user: env.SMTP_USER } : {}),
+      ...(env.SMTP_PASSWORD ? { password: env.SMTP_PASSWORD } : {}),
+    },
+    emailFrom: env.EMAIL_FROM,
+    authLimits: {
+      codeRequestsPerIp: env.AUTH_CODE_REQUESTS_PER_10_MINUTES,
+      signInsPerIp: env.AUTH_SIGN_INS_PER_10_MINUTES,
+      codesPerEmail: env.AUTH_CODES_PER_EMAIL_PER_HOUR,
+      codesPerEmailAndClient: env.AUTH_CODES_PER_EMAIL_AND_CLIENT_PER_HOUR,
+    },
   };
 }

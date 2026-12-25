@@ -8,6 +8,11 @@ const config = loadConfig({
   API_DATABASE_URL: 'postgresql://openapi@localhost:1/not-connected',
   APP_URL: 'http://localhost:3000',
   LOG_LEVEL: 'silent',
+  BETTER_AUTH_SECRET: 'openapi-generation-secret-not-used-anywhere',
+  BETTER_AUTH_URL: 'http://localhost:4000',
+  SMTP_HOST: 'localhost',
+  SMTP_PORT: '1025',
+  EMAIL_FROM: 'Gym <no-reply@example.com>',
 });
 const app = await createApp(config);
 await app.init();

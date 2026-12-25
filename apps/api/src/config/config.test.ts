@@ -5,6 +5,11 @@ const VALID = {
   NODE_ENV: 'development',
   API_DATABASE_URL: 'postgresql://gym_api:secret-password@localhost:5432/gym_membership',
   APP_URL: 'http://localhost:3000',
+  BETTER_AUTH_SECRET: 'a-local-secret-that-is-at-least-32-chars',
+  BETTER_AUTH_URL: 'http://localhost:4000',
+  SMTP_HOST: 'localhost',
+  SMTP_PORT: '1025',
+  EMAIL_FROM: 'Gym <no-reply@example.com>',
 };
 
 describe('loadConfig', () => {
@@ -17,6 +22,16 @@ describe('loadConfig', () => {
       logLevel: 'info',
       trustProxy: 0,
       rateLimitPerMinute: 300,
+      authSecret: VALID.BETTER_AUTH_SECRET,
+      authUrl: 'http://localhost:4000',
+      smtp: { host: 'localhost', port: 1025, secure: false },
+      emailFrom: 'Gym <no-reply@example.com>',
+      authLimits: {
+        codeRequestsPerIp: 5,
+        signInsPerIp: 10,
+        codesPerEmail: 10,
+        codesPerEmailAndClient: 3,
+      },
     });
   });
 
@@ -34,6 +49,19 @@ describe('loadConfig', () => {
   });
 
   it.each([
+    [
+      'an http auth URL in production',
+      {
+        ...VALID,
+        NODE_ENV: 'production',
+        APP_URL: 'https://app.gym.example',
+        BETTER_AUTH_URL: 'http://api.gym.example',
+      },
+      'BETTER_AUTH_URL',
+    ],
+    ['an SMTP user without a password', { ...VALID, SMTP_USER: 'resend' }, 'together'],
+    ['a short auth secret', { ...VALID, BETTER_AUTH_SECRET: 'too-short' }, 'BETTER_AUTH_SECRET'],
+    ['no SMTP host', { ...VALID, SMTP_HOST: undefined }, 'SMTP_HOST'],
     ['no NODE_ENV', { ...VALID, NODE_ENV: undefined }, 'NODE_ENV'],
     ['a missing database URL', { ...VALID, API_DATABASE_URL: undefined }, 'API_DATABASE_URL'],
     ['a missing web app URL', { ...VALID, APP_URL: undefined }, 'APP_URL'],
@@ -70,6 +98,10 @@ describe('loadConfig', () => {
     expect(() =>
       loadConfig({ ...VALID, DATABASE_URL: 'postgresql://gym:gym@localhost:5432/gym_membership' }),
     ).not.toThrow();
+  });
+
+  it('never puts the auth secret in its error', () => {
+    expect(() => loadConfig({ ...VALID, PORT: 'x' })).not.toThrow(VALID.BETTER_AUTH_SECRET);
   });
 
   it('never puts the database password in its error', () => {

@@ -1,0 +1,6 @@
+{
+  "signInCode": {
+    "subject": "Your Članarina sign-in code",
+    "text": "Your sign-in code: {code}\n\nThe code is valid for {minutes} minutes and works only once.\nIf you didn't ask for it, you can safely ignore this email.\n\nČlanarina"
+  }
+}
