@@ -18,4 +18,5 @@ export const membershipChangeEnum = pgEnum('membership_change', [
   'unfrozen',
   'visit_used',
   'corrected',
+  'cancelled',
 ]);

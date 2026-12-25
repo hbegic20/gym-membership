@@ -11,7 +11,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core';
 import { users } from './auth';
-import { createdAt, id, timestamps } from './columns';
+import { createdAt, id, instant, timestamps } from './columns';
 import { membershipChangeEnum } from './enums';
 import { members } from './members';
 import { organizations } from './organizations';
@@ -32,6 +32,7 @@ export const memberships = pgTable(
     endsOn: calendarDate().notNull(),
     visitsLeft: integer(),
     frozenUntil: calendarDate(),
+    cancelledAt: instant(),
     ...timestamps,
   },
   (table) => [
