@@ -1,6 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import {
+  blockCredentialSchema,
   calendarDateSchema,
+  checkinListQuerySchema,
+  createDeviceSchema,
+  entryDecisionSchema,
+  issueCredentialSchema,
+  manualCheckinSchema,
+  overrideCheckinSchema,
+  scanCheckinSchema,
+  screenCheckinSchema,
+  staticCodeSchema,
+  syncCheckinsResultSchema,
+  syncCheckinsSchema,
   updateMeSchema,
   signInCodeSchema,
   signInWithCodeSchema,
@@ -337,5 +349,220 @@ describe('my account', () => {
     [{ locale: 'en', role: 'owner' }, false],
   ])('an update of %o is accepted: %s', (input, ok) => {
     expect(updateMeSchema.safeParse(input).success).toBe(ok);
+  });
+});
+
+describe('credentials', () => {
+  it.each([
+    ['  ab12-cd ', 'AB12-CD'],
+    ['0004512345', '0004512345'],
+    ['Q12345678901', 'Q12345678901'],
+  ])('reads the static code "%s" as %s', (value, code) => {
+    expect(staticCodeSchema.parse(value)).toBe(code);
+  });
+
+  it.each(['abc', '   abc   ', 'x'.repeat(33), 'AB 12', 'AB_12', 'CAFÉ1', ''])(
+    'rejects the static code "%s"',
+    (value) => {
+      expect(staticCodeSchema.safeParse(value).success).toBe(false);
+    },
+  );
+
+  it('accepts codes of exactly the minimum and maximum length', () => {
+    expect(staticCodeSchema.safeParse('A'.repeat(4)).success).toBe(true);
+    expect(staticCodeSchema.safeParse('A'.repeat(32)).success).toBe(true);
+  });
+
+  it.each([
+    [{ type: 'card', code: 'card-001' }, true],
+    [{ type: 'tag', code: 'TAG-001' }, true],
+    [{ type: 'qr', code: 'QR-0001' }, false],
+    [{ type: 'card' }, false],
+  ])('issuing %o is accepted: %s', (input, ok) => {
+    expect(issueCredentialSchema.safeParse(input).success).toBe(ok);
+  });
+
+  it.each([
+    ['  Lost card ', true],
+    ['  ab  ', false],
+    ['abc', true],
+    ['x'.repeat(500), true],
+    ['x'.repeat(501), false],
+  ])('block reason "%s" accepted: %s', (reason, ok) => {
+    expect(blockCredentialSchema.safeParse({ reason }).success).toBe(ok);
+  });
+});
+
+describe('devices', () => {
+  it('trims the name and does not pair this browser unless asked', () => {
+    expect(createDeviceSchema.parse({ name: ' Front desk ', kind: 'reception_pc' })).toEqual({
+      name: 'Front desk',
+      kind: 'reception_pc',
+      pairThisBrowser: false,
+    });
+  });
+
+  it.each([
+    { name: '', kind: 'tablet' },
+    { name: 'x'.repeat(61), kind: 'tablet' },
+    { name: 'Door', kind: 'turnstile' },
+  ])('rejects the device %o', (input) => {
+    expect(createDeviceSchema.safeParse(input).success).toBe(false);
+  });
+});
+
+describe('check-ins', () => {
+  const key = '7b6f1c2e-0d3a-4d5e-9f00-1a2b3c4d5e6f';
+  const scannedAt = '2026-12-24T10:00:00+01:00';
+
+  it.each([
+    ['scanCheckinSchema', scanCheckinSchema, { code: '12345678', idempotencyKey: key }],
+    ['manualCheckinSchema', manualCheckinSchema, { memberId: ID, idempotencyKey: key }],
+    ['screenCheckinSchema', screenCheckinSchema, { screenToken: 'token', idempotencyKey: key }],
+    [
+      'overrideCheckinSchema',
+      overrideCheckinSchema,
+      { reason: 'Paid in cash at the desk', idempotencyKey: key },
+    ],
+    ['createDeviceSchema', createDeviceSchema, { name: 'Front desk', kind: 'tablet' }],
+    ['issueCredentialSchema', issueCredentialSchema, { type: 'card', code: 'CARD-001' }],
+    ['blockCredentialSchema', blockCredentialSchema, { reason: 'Lost card' }],
+  ])('%s accepts a valid input and rejects server-owned fields', (_name, schema, input) => {
+    expect(schema.safeParse(input).success).toBe(true);
+    for (const extra of [{ orgId: OTHER_ID }, { staffId: OTHER_ID }, { result: 'ok' }]) {
+      expect(schema.safeParse({ ...input, ...extra }).success).toBe(false);
+    }
+  });
+
+  it.each([
+    [0, false],
+    [64, true],
+    [65, false],
+  ])('a scanned code of length %i is accepted: %s', (length, ok) => {
+    const code = 'x'.repeat(length);
+    expect(scanCheckinSchema.safeParse({ code, idempotencyKey: key }).success).toBe(ok);
+  });
+
+  it.each([
+    ['  Paid in cash ', true],
+    ['  ab  ', false],
+    ['abc', true],
+    ['x'.repeat(500), true],
+    ['x'.repeat(501), false],
+  ])('override reason "%s" accepted: %s', (reason, ok) => {
+    expect(overrideCheckinSchema.safeParse({ reason, idempotencyKey: key }).success).toBe(ok);
+  });
+
+  it('reads check-in list filters next to the page query', () => {
+    expect(checkinListQuerySchema.parse({ date: '2026-12-24', result: 'denied' })).toEqual({
+      date: '2026-12-24',
+      result: 'denied',
+      limit: 50,
+    });
+    expect(checkinListQuerySchema.safeParse({ result: 'repeat' }).success).toBe(false);
+  });
+
+  describe('offline sync', () => {
+    const byCode = (index: number) => ({
+      idempotencyKey: `${key}-${index}`,
+      scannedAt,
+      code: '12345678',
+    });
+    const byMember = { idempotencyKey: `${key}-m`, scannedAt, memberId: ID };
+
+    it('accepts a batch that mixes scanned codes and members', () => {
+      expect(syncCheckinsSchema.safeParse({ items: [byCode(1), byMember] }).success).toBe(true);
+    });
+
+    it.each([
+      ['no items', 0, false],
+      ['one item', 1, true],
+      ['the maximum', 200, true],
+      ['one more than the maximum', 201, false],
+    ])('a batch with %s is accepted: %s', (_label, count, ok) => {
+      const items = Array.from({ length: count }, (_, index) => byCode(index));
+      expect(syncCheckinsSchema.safeParse({ items }).success).toBe(ok);
+    });
+
+    it.each([
+      ['both a code and a member', { ...byCode(1), memberId: ID }],
+      ['neither a code nor a member', { idempotencyKey: key, scannedAt }],
+      ['a time without an offset', { ...byCode(1), scannedAt: '2026-12-24T10:00:00' }],
+      ['a server-owned field', { ...byMember, orgId: OTHER_ID }],
+    ])('rejects an item with %s', (_label, item) => {
+      expect(syncCheckinsSchema.safeParse({ items: [item] }).success).toBe(false);
+    });
+
+    it('rejects extra fields on the batch itself', () => {
+      expect(syncCheckinsSchema.safeParse({ items: [byMember], deviceId: ID }).success).toBe(false);
+    });
+
+    it('reports a result or a known error code per item', () => {
+      const outcome = {
+        items: [
+          {
+            idempotencyKey: key,
+            outcome: { kind: 'error', code: 'SYNC_ITEM_TOO_OLD' },
+          },
+          {
+            idempotencyKey: `${key}-2`,
+            outcome: {
+              kind: 'result',
+              mismatch: true,
+              result: {
+                decision: {
+                  result: 'denied',
+                  reason: 'membership_expired',
+                  daysOverdue: 3,
+                },
+                checkin: null,
+                repeatOf: null,
+                member: null,
+                membership: null,
+              },
+            },
+          },
+        ],
+      };
+
+      expect(syncCheckinsResultSchema.safeParse(outcome).success).toBe(true);
+      expect(
+        syncCheckinsResultSchema.safeParse({
+          items: [
+            {
+              idempotencyKey: key,
+              outcome: { kind: 'error', code: 'SOMETHING_ELSE' },
+            },
+          ],
+        }).success,
+      ).toBe(false);
+    });
+  });
+
+  it.each([
+    [{ result: 'repeat', reason: null }, true],
+    [{ result: 'ok', reason: 'active', daysLeft: 12, endsOn: '2027-01-05' }, true],
+    [
+      {
+        result: 'warn',
+        reason: 'in_grace_period',
+        daysOverdue: 1,
+        graceDaysLeft: 2,
+      },
+      true,
+    ],
+    [
+      {
+        result: 'denied',
+        reason: 'membership_frozen',
+        frozenUntil: '2027-01-10',
+      },
+      true,
+    ],
+    [{ result: 'maybe', reason: null }, false],
+    [{ result: 'ok', reason: 'unknown_reason' }, false],
+    [{ result: 'ok', reason: null, daysLeft: -1 }, false],
+  ])('the entry decision %o is accepted: %s', (decision, ok) => {
+    expect(entryDecisionSchema.safeParse(decision).success).toBe(ok);
   });
 });
