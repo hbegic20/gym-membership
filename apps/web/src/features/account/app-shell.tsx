@@ -7,7 +7,13 @@ import { Monogram } from './monogram';
 import { SignOutButton } from './sign-out-button';
 import { ThemeSwitch } from './theme-switch';
 
-export async function AppShell({ me, children }: { me: Me; children: ReactNode }) {
+interface AppShellProps {
+  me: Me;
+  nav?: ReactNode;
+  children: ReactNode;
+}
+
+export async function AppShell({ me, nav, children }: AppShellProps) {
   const t = await getTranslations('account');
   return (
     <div className="min-h-dvh bg-bg">
@@ -25,7 +31,14 @@ export async function AppShell({ me, children }: { me: Me; children: ReactNode }
           </AccountMenu>
         </div>
       </header>
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-8 sm:py-8">{children}</main>
+      <div className="mx-auto flex max-w-6xl flex-col md:flex-row md:gap-8 md:px-8">
+        {nav ? (
+          <aside className="border-b border-border bg-surface md:w-56 md:shrink-0 md:border-b-0 md:bg-transparent md:py-8">
+            {nav}
+          </aside>
+        ) : null}
+        <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 md:px-0 md:py-8">{children}</main>
+      </div>
     </div>
   );
 }
