@@ -4,6 +4,8 @@ import * as schema from './schema';
 
 export type Database = NodePgDatabase<typeof schema>;
 
+export type Transaction = Parameters<Parameters<Database['transaction']>[0]>[0];
+
 export interface DatabaseConnection {
   db: Database;
   close: () => Promise<void>;

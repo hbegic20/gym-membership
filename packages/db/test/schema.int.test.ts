@@ -33,7 +33,7 @@ describe('migrations', () => {
     const result = await db().execute(
       sql`select count(*)::int as applied from drizzle.__drizzle_migrations`,
     );
-    expect(result.rows[0]).toEqual({ applied: 4 });
+    expect(result.rows[0]).toEqual({ applied: 5 });
   });
 });
 
