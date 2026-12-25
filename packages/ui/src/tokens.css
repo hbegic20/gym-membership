@@ -35,6 +35,7 @@
   --danger-bg2: #fef3f2;
   --danger-line: #fda29b;
   --danger-dot: #f04438;
+  --overlay: rgba(16, 24, 40, 0.5);
   --scanner: #0b1220;
   --qr-ink: #101828;
   --qr-paper: #ffffff;
@@ -74,6 +75,7 @@
   --danger-bg2: #2e1213;
   --danger-line: #8a3530;
   --danger-dot: #f97066;
+  --overlay: rgba(1, 4, 9, 0.7);
   --scanner: #0b1220;
   --qr-ink: #101828;
   --qr-paper: #ffffff;
@@ -112,6 +114,7 @@
   --color-danger-bg2: var(--danger-bg2);
   --color-danger-line: var(--danger-line);
   --color-danger-dot: var(--danger-dot);
+  --color-overlay: var(--overlay);
   --color-scanner: var(--scanner);
   --color-qr-ink: var(--qr-ink);
   --color-qr-paper: var(--qr-paper);
