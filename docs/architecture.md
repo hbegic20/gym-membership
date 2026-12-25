@@ -223,4 +223,4 @@ Goal: a staff member logs in, adds a member and records a payment, locally and i
 - [ ] `apps/web`: route groups, login, `/admin/members` list + create, member detail with "Record payment", next-intl with `bs.json` + `en.json`, language switch
 - [ ] Generated API client + TanStack Query
 - [ ] GitHub Actions: lint, typecheck, tests (Testcontainers), build on every PR
-- [ ] `docs/RUNBOOK.md`
+- [x] `docs/RUNBOOK.md`
