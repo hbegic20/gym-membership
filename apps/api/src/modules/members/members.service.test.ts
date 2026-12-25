@@ -15,6 +15,7 @@ const alex: Member = {
   phone: '061 123 456',
   photoUrl: null,
   status: 'pending',
+  paidUntil: null,
   hasLogin: false,
   createdAt: '2026-12-24T10:00:00.000Z',
 };

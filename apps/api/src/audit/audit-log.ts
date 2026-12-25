@@ -1,16 +1,18 @@
 import { auditLog, type Transaction } from '@gym/db';
-import type { Member, Plan } from '@gym/shared';
+import type { Member, Membership, Payment, Plan } from '@gym/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { RequestContext } from '../context/request-context';
 
 interface AuditSnapshots {
   member: Member;
+  membership: Membership;
+  payment: Payment;
   plan: Plan;
 }
 
 export type AuditEntity = keyof AuditSnapshots;
 
-export type AuditAction = 'create' | 'update' | 'archive' | 'restore';
+export type AuditAction = 'create' | 'update' | 'archive' | 'restore' | 'storno' | 'cancel';
 
 export interface AuditEntry<Entity extends AuditEntity> {
   action: AuditAction;

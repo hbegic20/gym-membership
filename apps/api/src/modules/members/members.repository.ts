@@ -18,6 +18,12 @@ const memberColumns = {
   phone: members.phone,
   photoUrl: members.photoUrl,
   status: members.status,
+  paidUntil: sql<string | null>`(
+    select max(paid.ends_on)::text from memberships as paid
+    where paid.org_id = members.org_id
+      and paid.member_id = members.id
+      and paid.cancelled_at is null
+  )`,
   hasLogin: isNotNull(members.userId).mapWith(Boolean),
   createdAt: members.createdAt,
 };
@@ -120,9 +126,21 @@ export class MembersRepository {
   }
 
   async update(tx: Transaction, id: string, changes: UpdateMemberInput): Promise<Member> {
+    return this.set(tx, id, changes);
+  }
+
+  async setStatus(tx: Transaction, id: string, status: MemberStatus): Promise<Member> {
+    return this.set(tx, id, { status });
+  }
+
+  private async set(
+    tx: Transaction,
+    id: string,
+    values: UpdateMemberInput | { status: MemberStatus },
+  ): Promise<Member> {
     const [row] = await tx
       .update(members)
-      .set(changes)
+      .set(values)
       .where(this.byId(id))
       .returning(memberColumns);
     if (!row) {
