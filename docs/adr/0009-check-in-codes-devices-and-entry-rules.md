@@ -1,0 +1,80 @@
+# 0009. Check-in codes, devices and entry rules
+
+- Status: accepted
+- Date: 2026-12-25
+
+## Context
+
+Check-in (weeks 5–6) is the hot path: under 300 ms, at a desk with a USB 2D scanner that types like a keyboard, on an entrance TV, on a tablet, and sometimes without internet. `plan.md` describes the methods (rotating QR, cards and key tags, scanning the TV) but not what a code looks like, how a device proves which gym it belongs to, which rule wins when several apply, or how offline scans stay consistent with "entry rules live only in `CheckinService.evaluate()`" (CLAUDE.md rule 5). These choices shape the `credentials`, `devices` and `checkins` tables, so they are fixed before the first migration.
+
+## Decision
+
+**Codes**
+
+1. **Member QR is a rotating TOTP** (RFC 6238): HMAC-SHA1, 30 s step, 8 digits; the server accepts steps t−1, t and t+1. The payload is `Q` + an 11-digit handle + the 8-digit code, 20 characters in total. Digits plus `Q` only, because a USB scanner types through the PC's keyboard layout and the BiH QWERTZ layout swaps `Y`/`Z` and moves most punctuation; digits and `Q` come out the same on every layout. The handle identifies the credential, not the member, and is not the member number.
+2. **Cards and key tags carry a static code** printed on them, matching `^[0-9A-Z-]{4,32}$`, unique per gym and **never reused**, also after it is blocked, so a found old card can't open someone else's membership.
+3. **One active credential per type per member** (QR, card, tag). Blocking one doesn't touch the others. Reissuing a QR blocks the old credential and creates a new one with a new secret and handle.
+4. **The member number is never an entry code.** It is shown as text for people (`MBR-0412`), but it is sequential and easy to guess, so the scan endpoints don't accept it. (This replaces the "barcode with the member number" in `plan.md`.)
+5. **QR secrets are encrypted at rest** with AES-256-GCM and `QR_SECRET_KEY` (32 bytes, base64, in `.env.example`). Ciphertext format `v1.<iv>.<ct>.<tag>`; the additional authenticated data is `orgId:credentialId`, so a secret copied to another row or gym fails to decrypt. The `v1` prefix leaves room for key rotation. The member app gets its secret once from `GET /me/qr-secret` and computes the code on the phone, offline.
+
+**Devices**
+
+6. **Reception PCs, entrance screens and tablets get a device token:** 32 random bytes, stored only as a SHA-256 hash in `devices.token_hash`, sent as the HttpOnly cookie `gym_device`. The token gives the request its gym and device id (ADR 0003); it reaches check-in routes only. The owner creates and revokes devices; a revoked token answers 401 on the next request.
+7. **Device actions are audited.** `audit_log` gets `actor_device_id`, set alongside or instead of the user, so a scan made by a device has an actor (ADR 0008 point 6 is extended to accept a device actor).
+8. **The entrance TV shows a QR with an HMAC screen token** on a 15 s step; steps s and s−1 are valid. The member scans it in the app, which calls `POST /checkins/screen` with its session, so the member is known from the session and the screen from the token.
+
+**Entry rules**
+
+9. **Rules live only in `CheckinService.evaluate()`, a pure function** (inputs in, decision out; no database, no clock). The status comes from `memberStatusOn` (`packages/shared`), computed fresh at scan time, not read from `members.status`.
+10. **Decision table, first match wins:**
+
+    | # | Situation | Result | Stored |
+    | --- | --- | --- | --- |
+    | 1 | unknown code | denied | nothing |
+    | 2 | credential blocked | denied | yes |
+    | 3 | QR outside the accepted steps (screenshot) | denied | yes |
+    | 4 | an admitted entry for the same **member** within 120 s | repeat: "Already checked in at hh:mm" | nothing, no visit used |
+    | 5 | pending (not activated) | denied, teal: activate at the desk | yes |
+    | 6 | frozen | denied | yes |
+    | 7 | past end date + grace days | denied | yes |
+    | 8 | visits plan with no visit left | denied | yes |
+    | 9 | within grace days | warn (yellow), visit used | yes |
+    | 10 | fewer than 7 days left | warn | yes |
+    | 11 | 2 or fewer visits left after this entry | warn | yes |
+    | 12 | otherwise | ok (green) | yes |
+
+    Row 4 is per member, not per code, so a card and the QR of the same person can't be used for two people within two minutes.
+11. **Staff override.** Owner and reception can admit a denied entry with a reason of at least 3 characters. The override is a new, audited check-in row with `override_of` pointing at the denied one; the denied row is never changed.
+12. **"Today" is the gym's day:** the database clock in `organizations.time_zone`. For an offline scan it is the gym's day of the scan time.
+13. **Visits are used only on ok and warn**, in the same transaction as the check-in, with a `membership_history` row `visit_used` and an audit entry.
+14. **Renewal rule change:** a visits pack bought while the current one has 2 or fewer visits left starts today instead of after the old end date, so a member with one visit left never waits for the old pack's end date. This changes the rule in learning note 011 and `continuesFrom` in `apps/api/src/modules/payments/payments.service.ts` (today: only a pack with 0 visits left starts a new one today). It is implemented in a later PR, with tests first.
+
+**Concurrency and storage**
+
+15. **`checkins` is append-only**, like payments: triggers reject `UPDATE`, `DELETE` and `TRUNCATE`, and the migration revokes those rights from `gym_app` (ADR 0005 point 11).
+16. **Scans for one member are serialised on the member row lock** (`select … for update`), like payments, so two desks scanning the same member at once can't both pass the 120 s rule or both use the last visit.
+17. **Every scan has an idempotency key**, unique per gym, created once by the device or app; a retry returns the first result.
+
+**Offline**
+
+18. **The server evaluates, the PC only looks up.** `GET /checkins/offline-snapshot` runs `evaluate()` for every member and sends the **results** (keyed by QR handle and card or tag code), not the rules or the secrets. While offline, the reception PC looks a scan up in the snapshot, shows that result and queues the scan in IndexedDB.
+19. **`POST /checkins/sync` re-runs `evaluate()` for each queued scan at its scan time**, each in its own transaction with its own idempotency key. The server has the final say; scans where its result differs from what the PC showed are listed for the owner. This keeps the rules in one place: no second copy in the browser to drift.
+
+**Entrance TV privacy**
+
+20. The TV shows only the **first name and the colour**. A denied entry shows only "Please go to reception": no reason, no amount owed, nothing a person standing behind the member could read.
+
+## Open
+
+- Library approvals: QR rendering (member app and TV), a camera QR decoder (tablet kiosk, member scanning the TV), socket.io.
+- The exact "few visits left" threshold for row 11 and point 14; 2 for now, in one shared constant.
+- Whether an override uses a visit when the membership still has visits (for example a frozen visits pack).
+
+## Consequences
+
+- A scanner on any keyboard layout reads every code the same way, and a screenshot of a QR stops working within about a minute.
+- A stolen database dump doesn't reveal QR secrets or device tokens: secrets need `QR_SECRET_KEY`, tokens are hashes. Losing `QR_SECRET_KEY` means reissuing every QR, so it is backed up with the other production secrets.
+- The PC can't check a TOTP offline (it has no secrets), so during an outage a QR is matched by its handle only. A replayed screenshot is caught at sync and shows up in the owner's mismatch list; this is the accepted price of keeping secrets and rules off the PC.
+- Computing status fresh on every scan costs one membership read inside the member lock; the indexed `members.status` stays for lists and the nightly job.
+- A repeat scan writes nothing, so check-in statistics count people, not scanner beeps.
+- The `audit_log` actor becomes "user or device"; `AuditLog.record` and its tests change with the check-in module.

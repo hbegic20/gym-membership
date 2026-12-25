@@ -89,9 +89,9 @@ sequenceDiagram
 | plans | plans and prices | soft-delete, old payments keep their plan |
 | memberships | start/end, visits left, freezes | "paid until" source of truth |
 | payments | records, storno with reason, shifts and shift close | never deleted |
-| credentials | QR secrets, cards, key tags | block and reissue |
-| checkins | scan handling, rules, offline sync | hot path, under 300 ms |
-| devices | reception PCs, entrance screens, tablets | device tokens |
+| credentials | QR secrets, cards, key tags | block and reissue; one active per type; QR secrets encrypted ([ADR 0009](adr/0009-check-in-codes-devices-and-entry-rules.md)) |
+| checkins | scan handling, rules, overrides, offline sync | hot path, under 300 ms; rules only in `evaluate()` ([ADR 0009](adr/0009-check-in-codes-devices-and-entry-rules.md)) |
+| devices | reception PCs, entrance screens, tablets | hashed device tokens in the `gym_device` cookie ([ADR 0009](adr/0009-check-in-codes-devices-and-entry-rules.md)) |
 | notifications | email + web push in the recipient's language | queued, never inline |
 | reports | dashboard numbers, exports | read-only |
 | audit | change log | written by the service in the change's transaction (ADR 0008) |
@@ -100,7 +100,7 @@ sequenceDiagram
 - **Service:** business rules; multi-step changes in one transaction.
 - **Repository:** Drizzle queries only, always filtered by `org_id` from the request context.
 - **Request context:** `nestjs-cls` holds `orgId`, `userId`, `role` per request and per job ([ADR 0003](adr/0003-request-context-with-nestjs-cls.md)). Before login the gym comes from its slug (`/join?gym=bugojno-fit`), after login from the session, for devices from the device token ([ADR 0002](adr/0002-find-gym-by-slug.md)).
-- **Auth and roles:** HTTP-only session cookie; `@Roles(...)` on staff routes; members only reach `/me/*`; devices use a device token limited to check-in routes.
+- **Auth and roles:** HTTP-only session cookie; `@Roles(...)` on staff routes; members only reach `/me/*`; devices use a device token (`gym_device` cookie, stored hashed) limited to check-in routes.
 - **Errors:** `{ code, message, details }`; codes like `MEMBERSHIP_EXPIRED` are translated by the web app into Bosnian or English. The API never returns UI text.
 
 ## API
@@ -114,13 +114,16 @@ REST under `/api/v1`, OpenAPI at `/api/docs`, client generated for the web app. 
 | Members | `GET /members?status=&q=` · `POST /members` · `GET/PATCH /members/:id` · `POST /members/:id/freeze` · `POST /members/:id/photo` | staff |
 | Plans | `GET /plans` (staff) · `POST /plans` · `PATCH /plans/:id` (owner) | staff / owner |
 | Payments | `GET /payments?date=` · `POST /payments` · `POST /payments/:id/storno` · `POST /shifts/close` | staff |
-| Credentials | `POST /members/:id/cards` · `POST /cards/:id/block` | staff |
-| Check-in | `POST /checkins/scan` · `POST /checkins/screen` · `POST /checkins/sync` · `POST /checkins/:id/override` | devices / members / staff |
+| Credentials | `GET/POST /members/:id/credentials` · `POST /credentials/:id/block` · `POST /members/:id/qr/reissue` · `GET /me/qr-secret` | staff / member |
+| Check-in | `POST /checkins/scan` · `POST /checkins/manual` · `POST /checkins/:id/override` · `GET /checkins` · `GET /checkins/screen-code` · `POST /checkins/screen` · `GET /checkins/offline-snapshot` · `POST /checkins/sync` | devices / members / staff |
 | Me | `GET /me` · `PATCH /me` (incl. locale) · `GET /me/membership` · `GET /me/payments` · `GET /me/checkins` · `GET /me/qr-secret` · `GET /me/export` · `DELETE /me` | member |
 | Reports | `GET /reports/dashboard` · `GET /reports/revenue?from=&to=` · `GET /exports/payments.xlsx` | owner |
-| Settings | `GET/PATCH /org` · `GET/POST /staff` · `GET/POST /devices` | owner |
+| Devices | `GET/POST /devices` · `POST /devices/:id/revoke` · `GET /devices/current` | owner / devices |
+| Settings | `GET/PATCH /org` · `GET/POST /staff` | owner |
 
 ## Check-in flow
+
+Codes, devices, the decision table and offline sync are decided in [ADR 0009](adr/0009-check-in-codes-devices-and-entry-rules.md). Every path (scanner, manual search, entrance TV, offline sync) ends in `CheckinService.evaluate()`, a pure function; status comes from `memberStatusOn`, computed fresh.
 
 ```mermaid
 sequenceDiagram
@@ -129,14 +132,16 @@ sequenceDiagram
   participant API as API · CheckinService
   participant DB as Database
   participant TV as Entrance TV
-  App->>PC: scanner reads the rotating QR
-  PC->>API: POST /checkins/scan
-  API->>API: verify code (30 s TOTP) · status + grace days · same code blocked 2 min
-  API->>DB: save check-in + audit
-  API-->>PC: green / yellow / red / new member
-  API-->>TV: socket event checkin.created
-  Note over App,TV: No scanner: member scans the TV QR → POST /checkins/screen (same rules)
-  Note over PC,API: Offline: PC checks cached member list, queues in IndexedDB → POST /checkins/sync
+  App->>PC: scanner types Q + handle + 8-digit TOTP (or a card / tag code)
+  PC->>API: POST /checkins/scan (gym_device cookie, idempotency key)
+  API->>DB: find credential, lock member row (for update)
+  API->>API: evaluate(): code steps t−1..t+1 · blocked · repeat within 120 s · status + grace days · visits
+  API->>DB: save check-in + visit_used history + audit (one transaction, nothing on unknown code or repeat)
+  API-->>PC: ok green / warn yellow / denied red / pending teal / repeat
+  API-->>TV: socket event checkin.created (first name + colour only)
+  Note over PC,API: Denied: staff may POST /checkins/:id/override with a reason → new row with override_of
+  Note over App,TV: No scanner: TV shows GET /checkins/screen-code (15 s) → member app POST /checkins/screen (same rules)
+  Note over PC,API: Offline: PC looks up results from GET /checkins/offline-snapshot, queues scans in IndexedDB → POST /checkins/sync re-runs evaluate() at each scan time
 ```
 
 ## Background jobs and real-time
