@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+@import '@gym/ui/tokens.css';
+
+@source '../../../../packages/ui/src';
+
+@layer base {
+  body {
+    @apply bg-bg font-sans text-body text-ink antialiased;
+  }
+
+  summary::-webkit-details-marker {
+    display: none;
+  }
+}

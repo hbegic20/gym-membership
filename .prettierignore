@@ -17,3 +17,4 @@ docs/design-system/tokens.json
 .mcp.json
 apps/api/openapi.json
 packages/ui/src/tokens.css
+apps/web/next-env.d.ts
