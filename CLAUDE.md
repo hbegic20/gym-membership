@@ -30,7 +30,7 @@ Boundaries: `web` never imports `db`; it uses the generated API client. `api` an
 1. **Every database query is scoped by `org_id`** (multi-gym). Repositories get it from the request context, never from request input.
 2. **Money is an integer in feninga** (`5000` = 50,00 KM). No floats for money anywhere.
 3. **Payments are never deleted.** Corrections are a storno with a reason. Memberships keep a history table.
-4. **Every create/update/storno is audited** (the audit interceptor does it; don't bypass it).
+4. **Every create/update/storno is audited in the same transaction** as the change, with `AuditLog.record(tx, …)` (ADR 0008).
 5. **Entry rules live only in `CheckinService.evaluate()`.** Scanner, TV-screen and offline-sync paths all call it.
 6. **Validation uses the shared Zod schemas** from `packages/shared` on both frontend and backend.
 7. **Never edit an applied migration.** Change the schema and generate a new one.
