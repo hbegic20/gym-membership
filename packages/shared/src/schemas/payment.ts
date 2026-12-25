@@ -44,8 +44,12 @@ export const paymentSchema = z.object({
   createdAt: instantSchema,
 });
 
+export const paymentListItemSchema = paymentSchema.extend({
+  planName: z.string().nullable(),
+});
+
 export const paymentListSchema = z.object({
-  items: z.array(paymentSchema),
+  items: z.array(paymentListItemSchema),
   nextCursor: z.string().nullable(),
 });
 
@@ -70,6 +74,7 @@ export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
 export type StornoPaymentInput = z.infer<typeof stornoPaymentSchema>;
 export type PaymentListQuery = z.infer<typeof paymentListQuerySchema>;
 export type Payment = z.infer<typeof paymentSchema>;
+export type PaymentListItem = z.infer<typeof paymentListItemSchema>;
 export type PaymentList = z.infer<typeof paymentListSchema>;
 export type Membership = z.infer<typeof membershipSchema>;
 export type RecordedPayment = z.infer<typeof recordedPaymentSchema>;

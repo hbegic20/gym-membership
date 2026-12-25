@@ -12,6 +12,8 @@ import {
   memberListQuerySchema,
   memberListSchema,
   pageQuerySchema,
+  paymentListItemSchema,
+  paymentListSchema,
   paymentSchema,
   phoneSchema,
   planListQuerySchema,
@@ -305,6 +307,42 @@ describe('payments', () => {
     };
 
     expect(paymentSchema.safeParse(storno).success).toBe(true);
+  });
+
+  describe('list items', () => {
+    const item = {
+      id: ID,
+      memberId: OTHER_ID,
+      membershipId: OTHER_ID,
+      amountFeninga: 5000,
+      method: 'cash',
+      takenBy: OTHER_ID,
+      shiftId: null,
+      stornoOf: null,
+      stornoReason: null,
+      createdAt: '2026-12-24T08:20:00Z',
+      planName: 'Monthly',
+    };
+
+    it.each([['Monthly'], [null]])('carries the plan name %s', (planName) => {
+      expect(paymentListItemSchema.parse({ ...item, planName })).toEqual({ ...item, planName });
+    });
+
+    it('needs the plan name in every list item', () => {
+      const { planName: _planName, ...withoutPlan } = item;
+
+      expect(paymentListItemSchema.safeParse(withoutPlan).success).toBe(false);
+      expect(paymentListSchema.safeParse({ items: [withoutPlan], nextCursor: null }).success).toBe(
+        false,
+      );
+      expect(paymentListSchema.safeParse({ items: [item], nextCursor: null }).success).toBe(true);
+    });
+
+    it('keeps the plan name out of a recorded payment', () => {
+      const { planName: _planName, ...payment } = item;
+
+      expect(paymentSchema.parse(item)).toEqual(payment);
+    });
   });
 });
 

@@ -1,13 +1,13 @@
 'use client';
 
-import { formatDate, formatMoney, formatTime, type Payment } from '@gym/shared';
+import { formatDate, formatMoney, formatTime, type PaymentListItem } from '@gym/shared';
 import { Badge, Button, Card, cn } from '@gym/ui';
 import { useLocale, useTranslations } from 'next-intl';
 import type { Ref } from 'react';
 import { errorMessageKey } from '@/lib/api/errors';
 import { useMemberPayments } from './api';
 
-export function reversiblePaymentId(payments: Payment[]): string | null {
+export function reversiblePaymentId(payments: PaymentListItem[]): string | null {
   const reversed = new Set(payments.flatMap((payment) => payment.stornoOf ?? []));
   const newest = payments.find((payment) => payment.stornoOf === null && !reversed.has(payment.id));
   return newest?.id ?? null;
@@ -20,7 +20,7 @@ export function PaymentHistory({
 }: {
   memberId: string;
   headingRef?: Ref<HTMLHeadingElement> | undefined;
-  onReverse: (payment: Payment, trigger: HTMLButtonElement) => void;
+  onReverse: (payment: PaymentListItem, trigger: HTMLButtonElement) => void;
 }) {
   const t = useTranslations('payments');
   const tAll = useTranslations();
@@ -73,8 +73,14 @@ export function PaymentHistory({
                     {formatMoney(payment.amountFeninga, locale)}
                   </span>
                   <span className="text-caption text-muted">
-                    {formatDate(payment.createdAt, locale)} · {formatTime(payment.createdAt)} ·{' '}
-                    {t(`methods.${payment.method}`)}
+                    {[
+                      payment.planName,
+                      formatDate(payment.createdAt, locale),
+                      formatTime(payment.createdAt),
+                      t(`methods.${payment.method}`),
+                    ]
+                      .filter((part) => part !== null)
+                      .join(' · ')}
                   </span>
                   {isStorno && payment.stornoReason ? (
                     <span className="text-caption text-text2">

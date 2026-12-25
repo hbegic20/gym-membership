@@ -550,6 +550,7 @@ export interface operations {
                             stornoReason: string | null;
                             /** Format: date-time */
                             createdAt: string;
+                            planName: string | null;
                         }[];
                         nextCursor: string | null;
                     };
