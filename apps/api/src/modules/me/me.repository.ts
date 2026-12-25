@@ -2,8 +2,8 @@ import { organizations, users, type Database } from '@gym/db';
 import type { Me } from '@gym/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { and, eq } from 'drizzle-orm';
-import { RequestContext } from '../context/request-context';
-import { DATABASE } from '../database/database.module';
+import { RequestContext } from '../../context/request-context';
+import { DATABASE } from '../../database/database.module';
 
 @Injectable()
 export class MeRepository {

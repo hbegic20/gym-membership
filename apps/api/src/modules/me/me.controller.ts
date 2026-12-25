@@ -1,9 +1,9 @@
 import { meSchema, type Me } from '@gym/shared';
-import { Controller, Get, Inject, Module } from '@nestjs/common';
+import { Controller, Get, Inject } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { SignedIn } from '../auth/access';
-import { AppError } from '../errors/app-error';
-import { ApiZodResponse } from '../validation/zod';
+import { SignedIn } from '../../auth/access';
+import { AppError } from '../../errors/app-error';
+import { ApiZodResponse } from '../../validation/zod';
 import { MeRepository } from './me.repository';
 
 @ApiTags('me')
@@ -22,6 +22,3 @@ export class MeController {
     return me;
   }
 }
-
-@Module({ controllers: [MeController], providers: [MeRepository] })
-export class MeModule {}

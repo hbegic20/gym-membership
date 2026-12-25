@@ -3,7 +3,7 @@ import type { NestExpressApplication } from '@nestjs/platform-express';
 import { eq, like } from 'drizzle-orm';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from 'vitest';
-import { requestCode, sessionCookie, signIn } from './auth-helpers';
+import { requestCode, signIn, signInAs } from './auth-helpers';
 import { FakeEmailSender } from './fake-email-sender';
 import { APP_URL, startApp, testConfig } from './test-app';
 import { createTestGym, type TestGym } from './test-gym';
@@ -13,13 +13,8 @@ let app: NestExpressApplication;
 let gym: TestGym;
 const server = () => app.getHttpServer();
 
-async function signedInAs(role: Parameters<TestGym['login']>[0], target: TestGym = gym) {
-  const login = await target.login(role);
-  await requestCode(server(), login.email).expect(200);
-  const response = await signIn(server(), login.email, await inbox.codeFor(login.email)).expect(
-    200,
-  );
-  return { ...login, cookie: sessionCookie(response) };
+function signedInAs(role: Parameters<TestGym['login']>[0], target: TestGym = gym) {
+  return signInAs(server(), inbox, target, role);
 }
 
 beforeAll(async () => {
