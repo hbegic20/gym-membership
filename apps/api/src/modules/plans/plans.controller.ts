@@ -15,7 +15,13 @@ import {
 import { Body, Controller, Get, HttpCode, Inject, Param, Patch, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../auth/access';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, zodPipe } from '../../validation/zod';
+import {
+  ApiZodBody,
+  ApiZodParam,
+  ApiZodQuery,
+  ApiZodResponse,
+  zodPipe,
+} from '../../validation/zod';
 import { PlansService } from './plans.service';
 
 @ApiTags('plans')
@@ -33,6 +39,7 @@ export class PlansController {
 
   @Roles('owner', 'reception')
   @Get(':id')
+  @ApiZodParam('id', idSchema)
   @ApiZodResponse(200, planSchema, 'The plan')
   @ApiZodResponse(404, errorResponseSchema, 'PLAN_NOT_FOUND')
   get(@Param('id', zodPipe(idSchema)) id: string): Promise<Plan> {
@@ -50,6 +57,7 @@ export class PlansController {
 
   @Roles('owner')
   @Patch(':id')
+  @ApiZodParam('id', idSchema)
   @ApiZodBody(updatePlanSchema)
   @ApiZodResponse(200, planSchema, 'The changed plan')
   @ApiZodResponse(409, errorResponseSchema, 'PLAN_NAME_TAKEN or PLAN_ARCHIVED')
@@ -62,6 +70,7 @@ export class PlansController {
 
   @Roles('owner')
   @Post(':id/archive')
+  @ApiZodParam('id', idSchema)
   @HttpCode(200)
   @ApiZodResponse(200, planSchema, 'The archived plan; archiving twice changes nothing')
   archive(@Param('id', zodPipe(idSchema)) id: string): Promise<Plan> {
@@ -70,6 +79,7 @@ export class PlansController {
 
   @Roles('owner')
   @Post(':id/restore')
+  @ApiZodParam('id', idSchema)
   @HttpCode(200)
   @ApiZodResponse(200, planSchema, 'The restored plan; restoring twice changes nothing')
   @ApiZodResponse(409, errorResponseSchema, 'PLAN_NAME_TAKEN')

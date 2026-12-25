@@ -15,7 +15,13 @@ import {
 import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { Roles } from '../../auth/access';
-import { ApiZodBody, ApiZodQuery, ApiZodResponse, zodPipe } from '../../validation/zod';
+import {
+  ApiZodBody,
+  ApiZodParam,
+  ApiZodQuery,
+  ApiZodResponse,
+  zodPipe,
+} from '../../validation/zod';
 import { PaymentsService } from './payments.service';
 
 const listQuery = paymentListQuerySchema.shape;
@@ -57,6 +63,7 @@ export class PaymentsController {
 
   @Roles('owner', 'reception')
   @Post(':id/storno')
+  @ApiZodParam('id', idSchema)
   @ApiZodBody(stornoPaymentSchema)
   @ApiZodResponse(201, recordedPaymentSchema, 'The storno, the cancelled period and the member')
   @ApiZodResponse(

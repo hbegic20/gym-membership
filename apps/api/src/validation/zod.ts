@@ -1,6 +1,6 @@
 import type { ValidationIssue } from '@gym/shared';
 import type { PipeTransform } from '@nestjs/common';
-import { ApiBody, ApiQuery, ApiResponse } from '@nestjs/swagger';
+import { ApiBody, ApiParam, ApiQuery, ApiResponse, type ApiParamOptions } from '@nestjs/swagger';
 import { z } from 'zod';
 import { AppError } from '../errors/app-error';
 
@@ -44,6 +44,17 @@ export function toOpenApiSchema(schema: z.ZodType, io: 'input' | 'output'): Sche
 
 export function ApiZodBody(schema: z.ZodType): MethodDecorator {
   return ApiBody({ schema: toOpenApiSchema(schema, 'input') });
+}
+
+export function ApiZodParam(name: string, schema: z.ZodType): MethodDecorator {
+  return ApiParam({
+    name,
+    required: true,
+    schema: toOpenApiSchema(schema, 'input') as Extract<
+      ApiParamOptions,
+      { schema?: unknown }
+    >['schema'],
+  });
 }
 
 export function ApiZodQuery(name: string, schema: z.ZodType, required = false): MethodDecorator {
