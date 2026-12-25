@@ -1,0 +1,44 @@
+import { auditLog, type Transaction } from '@gym/db';
+import type { Plan } from '@gym/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import { RequestContext } from '../context/request-context';
+
+interface AuditSnapshots {
+  plan: Plan;
+}
+
+export type AuditEntity = keyof AuditSnapshots;
+
+export type AuditAction = 'create' | 'update' | 'archive' | 'restore';
+
+export interface AuditEntry<Entity extends AuditEntity> {
+  action: AuditAction;
+  entity: Entity;
+  entityId: string;
+  before: AuditSnapshots[Entity] | null;
+  after: AuditSnapshots[Entity] | null;
+}
+
+@Injectable()
+export class AuditLog {
+  constructor(@Inject(RequestContext) private readonly context: RequestContext) {}
+
+  async record<Entity extends AuditEntity>(
+    tx: Transaction,
+    entry: AuditEntry<Entity>,
+  ): Promise<void> {
+    const actorId = this.context.userId;
+    if (!actorId) {
+      throw new Error('An audited change needs a signed-in user in the request context.');
+    }
+    await tx.insert(auditLog).values({
+      orgId: this.context.orgId,
+      actorId,
+      action: entry.action,
+      entity: entry.entity,
+      entityId: entry.entityId,
+      before: entry.before,
+      after: entry.after,
+    });
+  }
+}

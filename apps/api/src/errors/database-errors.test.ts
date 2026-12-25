@@ -12,6 +12,7 @@ describe('fromDatabaseError', () => {
     [pg('23505', 'payments_one_storno_per_payment'), 'PAYMENT_ALREADY_STORNOED', 409],
     [pg('23505', 'payments_org_id_idempotency_key_unique'), 'IDEMPOTENCY_KEY_REUSED', 409],
     [pg('23505', 'members_org_id_member_number_unique'), 'CONFLICT', 409],
+    [pg('23505', 'plans_org_id_active_name_unique'), 'PLAN_NAME_TAKEN', 409],
     [pg('23503', 'payments_member_same_org_fk'), 'REFERENCE_NOT_FOUND', 422],
     [pg('23514', 'memberships_ends_after_start'), 'VALIDATION_FAILED', 422],
     [pg('22P02'), 'VALIDATION_FAILED', 400],

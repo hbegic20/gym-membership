@@ -4,6 +4,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import type { Request } from 'express';
 import { ClsModule } from 'nestjs-cls';
 import { LoggerModule } from 'nestjs-pino';
+import { AuditLog } from './audit/audit-log';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthModule, type AuthModuleOptions } from './auth/auth.module';
 import { APP_CONFIG, type AppConfig } from './config/config';
@@ -12,7 +13,8 @@ import { DatabaseModule } from './database/database.module';
 import { ErrorFilter } from './errors/error.filter';
 import { HealthController } from './health/health.controller';
 import { loggerOptions } from './logging/logger';
-import { MeModule } from './me/me.controller';
+import { MeModule } from './modules/me/me.module';
+import { PlansModule } from './modules/plans/plans.module';
 
 @Module({})
 export class AppModule {
@@ -40,17 +42,19 @@ export class AppModule {
         DatabaseModule,
         AuthModule.forRoot(authOptions),
         MeModule,
+        PlansModule,
         ...featureModules,
       ],
       controllers: [HealthController],
       providers: [
         { provide: APP_CONFIG, useValue: config },
         RequestContext,
+        AuditLog,
         { provide: APP_FILTER, useClass: ErrorFilter },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
       ],
-      exports: [APP_CONFIG, RequestContext],
+      exports: [APP_CONFIG, RequestContext, AuditLog],
     };
   }
 }
