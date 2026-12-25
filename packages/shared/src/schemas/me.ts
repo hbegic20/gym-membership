@@ -18,3 +18,9 @@ export const meSchema = z.object({
 });
 
 export type Me = z.infer<typeof meSchema>;
+
+export const updateMeSchema = z.strictObject({
+  locale: localeSchema,
+});
+
+export type UpdateMeInput = z.infer<typeof updateMeSchema>;

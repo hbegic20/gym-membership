@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   calendarDateSchema,
+  updateMeSchema,
   signInCodeSchema,
   signInWithCodeSchema,
   createMemberSchema,
@@ -324,5 +325,17 @@ describe('sign-in', () => {
       email: 'ana@demo-gym.test',
       code: '123456',
     });
+  });
+});
+
+describe('my account', () => {
+  it.each([
+    [{ locale: 'en' }, true],
+    [{ locale: 'bs' }, true],
+    [{ locale: 'de' }, false],
+    [{}, false],
+    [{ locale: 'en', role: 'owner' }, false],
+  ])('an update of %o is accepted: %s', (input, ok) => {
+    expect(updateMeSchema.safeParse(input).success).toBe(ok);
   });
 });
