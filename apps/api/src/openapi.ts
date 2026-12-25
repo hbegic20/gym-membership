@@ -10,6 +10,7 @@ const config = loadConfig({
   LOG_LEVEL: 'silent',
   BETTER_AUTH_SECRET: 'openapi-generation-secret-not-used-anywhere',
   BETTER_AUTH_URL: 'http://localhost:4000',
+  QR_SECRET_KEY: Buffer.alloc(32).toString('base64'),
   SMTP_HOST: 'localhost',
   SMTP_PORT: '1025',
   EMAIL_FROM: 'Gym <no-reply@example.com>',

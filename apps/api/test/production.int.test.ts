@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -15,6 +16,7 @@ beforeAll(async () => {
       NODE_ENV: 'production',
       APP_URL: APP_ORIGIN,
       BETTER_AUTH_URL: 'https://api.gym.example',
+      QR_SECRET_KEY: randomBytes(32).toString('base64'),
     }),
     inbox,
   );

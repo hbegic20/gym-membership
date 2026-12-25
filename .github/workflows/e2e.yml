@@ -52,7 +52,8 @@ jobs:
       - name: Run the end-to-end tests
         run: |
           BETTER_AUTH_SECRET="$(openssl rand -base64 32)"
-          export BETTER_AUTH_SECRET
+          QR_SECRET_KEY="$(openssl rand -base64 32)"
+          export BETTER_AUTH_SECRET QR_SECRET_KEY
           pnpm test:e2e
 
       - name: Keep the report and traces

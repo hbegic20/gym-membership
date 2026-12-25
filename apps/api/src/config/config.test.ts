@@ -1,3 +1,4 @@
+import { KeyObject } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { loadConfig } from './config';
 
@@ -7,6 +8,7 @@ const VALID = {
   APP_URL: 'http://localhost:3000',
   BETTER_AUTH_SECRET: 'a-local-secret-that-is-at-least-32-chars',
   BETTER_AUTH_URL: 'http://localhost:4000',
+  QR_SECRET_KEY: Buffer.alloc(32, 7).toString('base64'),
   SMTP_HOST: 'localhost',
   SMTP_PORT: '1025',
   EMAIL_FROM: 'Gym <no-reply@example.com>',
@@ -24,6 +26,7 @@ describe('loadConfig', () => {
       rateLimitPerMinute: 300,
       authSecret: VALID.BETTER_AUTH_SECRET,
       authUrl: 'http://localhost:4000',
+      qrSecretKey: expect.any(KeyObject),
       smtp: { host: 'localhost', port: 1025, secure: false },
       emailFrom: 'Gym <no-reply@example.com>',
       authLimits: {
@@ -60,6 +63,18 @@ describe('loadConfig', () => {
       'BETTER_AUTH_URL',
     ],
     ['an SMTP user without a password', { ...VALID, SMTP_USER: 'resend' }, 'together'],
+    ['no QR secret key', { ...VALID, QR_SECRET_KEY: undefined }, 'QR_SECRET_KEY'],
+    ['an empty QR secret key', { ...VALID, QR_SECRET_KEY: '' }, 'QR_SECRET_KEY'],
+    [
+      'a QR secret key of 16 bytes',
+      { ...VALID, QR_SECRET_KEY: Buffer.alloc(16, 7).toString('base64') },
+      'QR_SECRET_KEY',
+    ],
+    [
+      'a QR secret key that is not base64',
+      { ...VALID, QR_SECRET_KEY: 'a passphrase that is long enough to be 44 c!' },
+      'QR_SECRET_KEY',
+    ],
     ['a short auth secret', { ...VALID, BETTER_AUTH_SECRET: 'too-short' }, 'BETTER_AUTH_SECRET'],
     ['no SMTP host', { ...VALID, SMTP_HOST: undefined }, 'SMTP_HOST'],
     ['no NODE_ENV', { ...VALID, NODE_ENV: undefined }, 'NODE_ENV'],
@@ -102,6 +117,34 @@ describe('loadConfig', () => {
 
   it('never puts the auth secret in its error', () => {
     expect(() => loadConfig({ ...VALID, PORT: 'x' })).not.toThrow(VALID.BETTER_AUTH_SECRET);
+  });
+
+  it('holds the QR secret key as a key object with the bytes from the environment', () => {
+    const key = loadConfig(VALID).qrSecretKey;
+
+    expect(key.export()).toEqual(Buffer.alloc(32, 7));
+  });
+
+  it.each([
+    ['the all-zero key', Buffer.alloc(32)],
+    ['the test key', Buffer.alloc(32, 7)],
+  ])('refuses %s in production', (_case, key) => {
+    const production = {
+      ...VALID,
+      NODE_ENV: 'production',
+      APP_URL: 'https://app.gym.example',
+      BETTER_AUTH_URL: 'https://api.gym.example',
+      QR_SECRET_KEY: key.toString('base64'),
+    };
+
+    expect(() => loadConfig(production)).toThrow('QR_SECRET_KEY must be random');
+  });
+
+  it('never puts the QR secret key in its error', () => {
+    const shortKey = Buffer.alloc(16, 9).toString('base64');
+
+    expect(() => loadConfig({ ...VALID, QR_SECRET_KEY: shortKey })).toThrow('QR_SECRET_KEY');
+    expect(() => loadConfig({ ...VALID, QR_SECRET_KEY: shortKey })).not.toThrow(shortKey);
   });
 
   it('never puts the database password in its error', () => {

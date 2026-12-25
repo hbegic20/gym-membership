@@ -9,6 +9,7 @@ import { AuthGuard } from './auth/auth.guard';
 import { AuthModule, type AuthModuleOptions } from './auth/auth.module';
 import { APP_CONFIG, type AppConfig } from './config/config';
 import { RequestContext } from './context/request-context';
+import { QrSecretCipher } from './crypto/qr-secret-cipher';
 import { DatabaseModule } from './database/database.module';
 import { ErrorFilter } from './errors/error.filter';
 import { HealthController } from './health/health.controller';
@@ -54,11 +55,16 @@ export class AppModule {
         { provide: APP_CONFIG, useValue: config },
         RequestContext,
         AuditLog,
+        {
+          provide: QrSecretCipher,
+          useFactory: (appConfig: AppConfig) => new QrSecretCipher(appConfig.qrSecretKey),
+          inject: [APP_CONFIG],
+        },
         { provide: APP_FILTER, useClass: ErrorFilter },
         { provide: APP_GUARD, useClass: ThrottlerGuard },
         { provide: APP_GUARD, useClass: AuthGuard },
       ],
-      exports: [APP_CONFIG, RequestContext, AuditLog],
+      exports: [APP_CONFIG, RequestContext, AuditLog, QrSecretCipher],
     };
   }
 }

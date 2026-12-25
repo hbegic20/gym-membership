@@ -17,6 +17,7 @@ export function testConfig(overrides: Record<string, string> = {}): AppConfig {
     RATE_LIMIT_PER_MINUTE: '1000',
     BETTER_AUTH_SECRET: 'integration-test-secret-at-least-32-chars',
     BETTER_AUTH_URL: 'http://localhost:4000',
+    QR_SECRET_KEY: Buffer.alloc(32, 7).toString('base64'),
     SMTP_HOST: 'localhost',
     SMTP_PORT: '1025',
     EMAIL_FROM: 'Gym <no-reply@example.com>',

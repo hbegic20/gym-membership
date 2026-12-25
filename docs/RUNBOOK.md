@@ -13,11 +13,12 @@ pnpm install
 cp .env.example .env
 ```
 
-Two values in `.env` must be set, or the API stops at startup with `Invalid API configuration. …`:
+Three values in `.env` must be set, or the API stops at startup with `Invalid API configuration. …`:
 
 ```bash
 API_DATABASE_URL=postgresql://gym_api:gym_api@localhost:5432/gym_membership   # already in .env.example
 BETTER_AUTH_SECRET=<output of: openssl rand -base64 32>                        # empty in .env.example, at least 32 characters
+QR_SECRET_KEY=<output of: openssl rand -base64 32>                             # empty in .env.example, exactly 32 bytes in base64
 ```
 
 `API_DATABASE_URL` must not be the same login as `DATABASE_URL` (the table owner, used only for migrations and the seed). The `gym_api` login is created by the seed, so the first run also needs a seed:
@@ -75,7 +76,7 @@ pnpm services:up && pnpm --filter db reset && pnpm build && pnpm test:e2e
 pnpm --filter e2e exec playwright install chromium   # first time only
 ```
 
-Playwright starts the built API (`apps/api/dist/main.js`) and `next start` on ports 4000 and 3000, with the rate limits turned off and a random `BETTER_AUTH_SECRET`. Locally it reuses servers that are already running on those ports, so stop `pnpm dev` first or you test the dev servers.
+Playwright starts the built API (`apps/api/dist/main.js`) and `next start` on ports 4000 and 3000, with the rate limits turned off and a random `BETTER_AUTH_SECRET` and `QR_SECRET_KEY`. Locally it reuses servers that are already running on those ports, so stop `pnpm dev` first or you test the dev servers.
 
 | Workflow | When | Runs |
 | --- | --- | --- |
@@ -112,7 +113,7 @@ pnpm services:logs    # follow Postgres, Redis and Mailpit logs
 
 ## 7. Troubleshooting
 
-**API won't start: `Invalid API configuration. …`** The message names the variable. Usually `BETTER_AUTH_SECRET` is empty or shorter than 32 characters, `API_DATABASE_URL` is missing, or it is the same login as `DATABASE_URL`. If it says `Refusing to start: the database login "…" can change payments`, `API_DATABASE_URL` points at an owner login; use `gym_api` and run `pnpm --filter db seed` to create it.
+**API won't start: `Invalid API configuration. …`** The message names the variable. Usually `BETTER_AUTH_SECRET` is empty or shorter than 32 characters, `QR_SECRET_KEY` is empty or not the output of `openssl rand -base64 32`, `API_DATABASE_URL` is missing, or it is the same login as `DATABASE_URL`. If it says `Refusing to start: the database login "…" can change payments`, `API_DATABASE_URL` points at an owner login; use `gym_api` and run `pnpm --filter db seed` to create it.
 
 **"Too many tries" on the login page.** The API answered 429. The limits, per client unless noted, are:
 
