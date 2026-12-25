@@ -1,0 +1,85 @@
+{
+  "brand": {
+    "name": "Članarina",
+    "monogram": "Č",
+    "tagline": "Gym membership & check-in"
+  },
+  "locales": {
+    "bs": "Bosanski",
+    "en": "English"
+  },
+  "account": {
+    "menu": "Account",
+    "language": "Language",
+    "theme": "Theme",
+    "themes": {
+      "system": "Device",
+      "light": "Light",
+      "dark": "Dark"
+    },
+    "signOut": "Sign out"
+  },
+  "login": {
+    "title": "Sign in",
+    "subtitle": "We'll email you a code to sign in. No password needed.",
+    "email": "Email address",
+    "sendCode": "Send code",
+    "codeSent": "If {email} has an account, we've sent it a code. It's valid for 10 minutes.",
+    "code": "Code from the email",
+    "codeHint": "6 digits",
+    "signIn": "Sign in",
+    "useAnotherEmail": "Use another email",
+    "sendNewCode": "Send a new code",
+    "newCodeSent": "We've sent a new code.",
+    "invalidEmail": "Enter a valid email address.",
+    "invalidCode": "Enter all 6 digits.",
+    "wrongCode": "That code is wrong or has expired. Try again or ask for a new one.",
+    "tooManyTries": "Too many tries. Wait a few minutes, then try again.",
+    "failed": "Signing in isn't working right now. Try again in a moment."
+  },
+  "admin": {
+    "title": "Overview",
+    "greeting": "Hello, {name}",
+    "comingSoon": "Members, payments and today's numbers will appear here."
+  },
+  "reception": {
+    "title": "Reception",
+    "comingSoon": "The scanner and today's entries will appear here."
+  },
+  "member": {
+    "title": "My membership",
+    "greeting": "Hi, {name}",
+    "comingSoon": "Your member card and membership will appear here."
+  },
+  "statuses": {
+    "active": "Active",
+    "expiring": "Expiring soon",
+    "unpaid": "Unpaid",
+    "frozen": "Frozen",
+    "pending": "Pending activation"
+  },
+  "errors": {
+    "VALIDATION_FAILED": "Some fields aren't filled in correctly.",
+    "BAD_REQUEST": "That request isn't valid.",
+    "UNAUTHENTICATED": "Sign in to continue.",
+    "FORBIDDEN": "You don't have access to this.",
+    "NOT_FOUND": "We couldn't find that.",
+    "REFERENCE_NOT_FOUND": "Something this refers to no longer exists. Reload and try again.",
+    "CONFLICT": "This was already saved. Reload to see the latest.",
+    "PAYMENT_ALREADY_STORNOED": "This payment has already been reversed.",
+    "INVALID_STORNO": "A reversal can't be reversed.",
+    "STORNO_NOT_ALLOWED": "Only the owner can reverse payments from other staff or earlier days.",
+    "STORNO_NOT_LATEST": "Reverse this member's later payments first.",
+    "PAYMENT_NOT_FOUND": "We couldn't find this payment.",
+    "PAYMENT_AMOUNT_MISMATCH": "The plan price has changed. Check the amount and try again.",
+    "MEMBER_NOT_FOUND": "We couldn't find this member.",
+    "PLAN_NOT_FOUND": "We couldn't find this plan.",
+    "PLAN_NAME_TAKEN": "Another active plan already has this name.",
+    "PLAN_ARCHIVED": "This plan is archived. Restore it first.",
+    "IDEMPOTENCY_KEY_REUSED": "This was already sent with different details. Reload and try again.",
+    "PAYLOAD_TOO_LARGE": "That's too much data to send at once.",
+    "RATE_LIMITED": "Too many requests. Wait a moment, then try again.",
+    "SERVICE_UNAVAILABLE": "The service is busy right now. Try again in a moment.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Try again in a moment."
+  }
+}

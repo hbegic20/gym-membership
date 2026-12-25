@@ -1,0 +1,85 @@
+{
+  "brand": {
+    "name": "Članarina",
+    "monogram": "Č",
+    "tagline": "Članarine, uplate i ulaz za male teretane"
+  },
+  "locales": {
+    "bs": "Bosanski",
+    "en": "English"
+  },
+  "account": {
+    "menu": "Račun",
+    "language": "Jezik",
+    "theme": "Tema",
+    "themes": {
+      "system": "Kao uređaj",
+      "light": "Svijetla",
+      "dark": "Tamna"
+    },
+    "signOut": "Odjavi se"
+  },
+  "login": {
+    "title": "Prijava",
+    "subtitle": "Poslat ćemo ti kod na email. Lozinka ti ne treba.",
+    "email": "Email adresa",
+    "sendCode": "Pošalji kod",
+    "codeSent": "Ako za {email} postoji račun, poslali smo kod. Važi 10 minuta.",
+    "code": "Kod iz emaila",
+    "codeHint": "6 cifara",
+    "signIn": "Prijavi se",
+    "useAnotherEmail": "Koristi drugi email",
+    "sendNewCode": "Pošalji novi kod",
+    "newCodeSent": "Poslali smo novi kod.",
+    "invalidEmail": "Upiši ispravnu email adresu.",
+    "invalidCode": "Upiši svih 6 cifara.",
+    "wrongCode": "Kod nije ispravan ili je istekao. Pokušaj ponovo ili zatraži novi.",
+    "tooManyTries": "Previše pokušaja. Pričekaj par minuta pa pokušaj ponovo.",
+    "failed": "Prijava trenutno ne radi. Pokušaj ponovo za koji trenutak."
+  },
+  "admin": {
+    "title": "Pregled",
+    "greeting": "Zdravo, {name}",
+    "comingSoon": "Ovdje će biti članovi, uplate i današnji brojevi."
+  },
+  "reception": {
+    "title": "Recepcija",
+    "comingSoon": "Ovdje će biti skener i današnji dolasci."
+  },
+  "member": {
+    "title": "Moja članarina",
+    "greeting": "Zdravo, {name}",
+    "comingSoon": "Ovdje će biti tvoja članska kartica i članarina."
+  },
+  "statuses": {
+    "active": "Aktivan",
+    "expiring": "Ističe uskoro",
+    "unpaid": "Neplaćeno",
+    "frozen": "Zamrznuto",
+    "pending": "Čeka aktivaciju"
+  },
+  "errors": {
+    "VALIDATION_FAILED": "Neka polja nisu ispravno popunjena.",
+    "BAD_REQUEST": "Zahtjev nije ispravan.",
+    "UNAUTHENTICATED": "Prijavi se da nastaviš.",
+    "FORBIDDEN": "Nemaš pristup ovome.",
+    "NOT_FOUND": "Nismo to pronašli.",
+    "REFERENCE_NOT_FOUND": "Nešto na šta se ovo odnosi više ne postoji. Osvježi stranicu i pokušaj ponovo.",
+    "CONFLICT": "Ovo je već sačuvano. Osvježi stranicu da vidiš najnovije.",
+    "PAYMENT_ALREADY_STORNOED": "Ova uplata je već stornirana.",
+    "INVALID_STORNO": "Storno se ne može stornirati.",
+    "STORNO_NOT_ALLOWED": "Samo vlasnik može stornirati uplate drugih radnika ili iz ranijih dana.",
+    "STORNO_NOT_LATEST": "Prvo storniraj kasnije uplate ovog člana.",
+    "PAYMENT_NOT_FOUND": "Nismo pronašli ovu uplatu.",
+    "PAYMENT_AMOUNT_MISMATCH": "Cijena paketa se promijenila. Provjeri iznos i pokušaj ponovo.",
+    "MEMBER_NOT_FOUND": "Nismo pronašli ovog člana.",
+    "PLAN_NOT_FOUND": "Nismo pronašli ovaj paket.",
+    "PLAN_NAME_TAKEN": "Drugi aktivni paket već ima ovaj naziv.",
+    "PLAN_ARCHIVED": "Ovaj paket je arhiviran. Prvo ga vrati.",
+    "IDEMPOTENCY_KEY_REUSED": "Ovo je već poslano s drugim podacima. Osvježi stranicu i pokušaj ponovo.",
+    "PAYLOAD_TOO_LARGE": "Previše podataka odjednom.",
+    "RATE_LIMITED": "Previše zahtjeva. Pričekaj trenutak pa pokušaj ponovo.",
+    "SERVICE_UNAVAILABLE": "Servis je trenutno zauzet. Pokušaj ponovo za koji trenutak.",
+    "INTERNAL_ERROR": "Nešto nije u redu kod nas. Pokušaj ponovo za koji trenutak."
+  }
+}

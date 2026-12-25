@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   calendarDateSchema,
+  signInCodeSchema,
+  signInWithCodeSchema,
   createMemberSchema,
   createPlanSchema,
   emailSchema,
@@ -302,5 +304,25 @@ describe('payments', () => {
     };
 
     expect(paymentSchema.safeParse(storno).success).toBe(true);
+  });
+});
+
+describe('sign-in', () => {
+  it.each([
+    ['123456', true],
+    [' 123456 ', true],
+    ['12345', false],
+    ['1234567', false],
+    ['12a456', false],
+    ['', false],
+  ])('code "%s" accepted: %s', (code, ok) => {
+    expect(signInCodeSchema.safeParse(code).success).toBe(ok);
+  });
+
+  it('normalises the email of a sign-in', () => {
+    expect(signInWithCodeSchema.parse({ email: ' Ana@Demo-Gym.TEST ', code: '123456' })).toEqual({
+      email: 'ana@demo-gym.test',
+      code: '123456',
+    });
   });
 });
