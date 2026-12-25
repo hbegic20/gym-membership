@@ -41,6 +41,7 @@ export const members = pgTable(
       foreignColumns: [users.orgId, users.id],
     }),
     index('members_org_id_status_idx').on(table.orgId, table.status),
+    index('members_org_id_name_idx').on(table.orgId, sql`lower(${table.name})`, table.id),
     check('members_member_number_positive', sql`${table.memberNumber} > 0`),
     check(
       'members_rules_accepted_together',
