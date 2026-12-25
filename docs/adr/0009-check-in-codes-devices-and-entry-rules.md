@@ -64,11 +64,15 @@ Check-in (weeks 5–6) is the hot path: under 300 ms, at a desk with a USB 2D sc
 
 20. The TV shows only the **first name and the colour**. A denied entry shows only "Please go to reception": no reason, no amount owed, nothing a person standing behind the member could read.
 
+**Decided later (2026-12-25)**
+
+21. **An override uses a visit** the same way a normal entry would: from the pack in effect (a frozen visits pack with 5 left uses one), or from the next paid pack, which then starts today as in point 22. The person did train, and the audit log shows who let them in. With nothing to use (no membership, a days plan, a used-up pack with nothing paid after it, a pack past its grace days), the override uses none. An override is always stored as `ok` with the reason `staff_override`. It skips the code checks but not the 120 s rule: an override of someone already let in answers `repeat`, so no second visit is used.
+22. **A used-up pack never makes a paying member wait.** A pack is *in effect* when it has started, isn't past its end date plus the grace days, and isn't a used-up visits pack; cancelled packs don't count. If no pack is in effect and a later pack is already paid, the entry is admitted: the next pack and every pack after it move to start today, each keeping its length, and the visit comes from the moved pack. `evaluate()` returns the moves; the scan applies them in its transaction with a `membership_history` row `corrected` each, like any other membership change. A freeze on any pack (until today or later) denies the entry and stops packs from moving, because a freeze belongs to the member, not to one pack. A pack bought after the scan time is ignored, so an offline scan replayed later is judged by what was paid when it was made. For an offline scan the moves use the gym day of the scan, so the pack starts on the day it was first used. Point 14 makes this rarer by starting a pack bought with 2 or fewer visits left today, but a pack bought with more left can still run out before its end date.
+
 ## Open
 
 - Library approvals: QR rendering (member app and TV), a camera QR decoder (tablet kiosk, member scanning the TV), socket.io.
-- The exact "few visits left" threshold for row 11 and point 14; 2 for now, in one shared constant.
-- Whether an override uses a visit when the membership still has visits (for example a frozen visits pack).
+- The exact "few visits left" threshold for row 11 and point 14; 2 for now, in one shared constant (`FEW_VISITS_LEFT`).
 
 ## Consequences
 
