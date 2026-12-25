@@ -49,8 +49,14 @@ export const memberSchema = z.object({
   createdAt: instantSchema,
 });
 
+export const memberListSchema = z.object({
+  items: z.array(memberSchema),
+  nextCursor: z.string().nullable(),
+});
+
 export type CreateMemberInput = z.infer<typeof createMemberSchema>;
 export type UpdateMemberInput = z.infer<typeof updateMemberSchema>;
 export type RegisterMemberInput = z.infer<typeof registerMemberSchema>;
 export type MemberListQuery = z.infer<typeof memberListQuerySchema>;
 export type Member = z.infer<typeof memberSchema>;
+export type MemberList = z.infer<typeof memberListSchema>;

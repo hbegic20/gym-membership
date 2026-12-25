@@ -1,9 +1,10 @@
 import { auditLog, type Transaction } from '@gym/db';
-import type { Plan } from '@gym/shared';
+import type { Member, Plan } from '@gym/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { RequestContext } from '../context/request-context';
 
 interface AuditSnapshots {
+  member: Member;
   plan: Plan;
 }
 

@@ -1,0 +1,1 @@
+CREATE INDEX "members_org_id_name_idx" ON "members" USING btree ("org_id",lower("name"),"id");

@@ -36,6 +36,13 @@
       "when": 1798182036930,
       "tag": "0004_unique_active_plan_names",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798183706896,
+      "tag": "0005_member_name_order",
+      "breakpoints": true
     }
   ]
 }

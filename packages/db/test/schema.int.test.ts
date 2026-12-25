@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createDatabase, type Database, type DatabaseConnection } from '../src/client';
@@ -28,12 +29,20 @@ afterAll(async () => {
 
 const db = () => connection.db;
 
+function migrationsInJournal(): number {
+  const journal = JSON.parse(
+    readFileSync(new URL('../migrations/meta/_journal.json', import.meta.url), 'utf8'),
+  ) as { entries: unknown[] };
+  return journal.entries.length;
+}
+
 describe('migrations', () => {
   it('applies every migration to an empty database', async () => {
     const result = await db().execute(
       sql`select count(*)::int as applied from drizzle.__drizzle_migrations`,
     );
-    expect(result.rows[0]).toEqual({ applied: 5 });
+    expect(migrationsInJournal()).toBeGreaterThan(0);
+    expect(result.rows[0]).toEqual({ applied: migrationsInJournal() });
   });
 });
 
