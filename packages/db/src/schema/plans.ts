@@ -24,6 +24,7 @@ export const plans = pgTable(
     priceFeninga: integer().notNull(),
     type: planTypeEnum().notNull(),
     length: integer().notNull(),
+    validDays: integer(),
     archivedAt: instant(),
     ...timestamps,
   },
@@ -35,5 +36,13 @@ export const plans = pgTable(
       .where(sql`${table.archivedAt} is null`),
     check('plans_price_not_negative', sql`${table.priceFeninga} >= 0`),
     check('plans_length_positive', sql`${table.length} > 0`),
+    check(
+      'plans_valid_days_for_visits',
+      sql`(${table.type} = 'visits') = (${table.validDays} is not null)`,
+    ),
+    check(
+      'plans_valid_days_range',
+      sql`${table.validDays} is null or ${table.validDays} between 1 and 366`,
+    ),
   ],
 );

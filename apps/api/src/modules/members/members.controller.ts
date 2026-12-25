@@ -32,7 +32,7 @@ export class MembersController {
   @ApiZodQuery('cursor', listQuery.cursor)
   @ApiZodQuery('limit', listQuery.limit)
   @ApiZodResponse(200, memberListSchema, 'Members sorted by name, one page at a time')
-  @ApiZodResponse(400, errorResponseSchema, 'VALIDATION_FAILED, also for an unknown cursor')
+  @ApiZodResponse(400, errorResponseSchema, 'VALIDATION_FAILED, also for a malformed cursor')
   list(@Query(zodPipe(memberListQuerySchema)) query: MemberListQuery): Promise<MemberList> {
     return this.members.list(query);
   }

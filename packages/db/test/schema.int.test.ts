@@ -409,6 +409,30 @@ describe('the gym_app role used by the API', () => {
     const [member] = await db().select().from(members).where(eq(members.id, gym.member.id));
     expect(member?.phone).toBe('061 000 000');
   });
+
+  it('can record a storno, which the storno check must allow without extra privileges', async () => {
+    const gym = await make.gym();
+    const payment = await make.payment(gym.organization.id, gym.member.id, gym.staff.id, {
+      amountFeninga: 5000,
+      method: 'cash',
+    });
+
+    await asApp((tx) =>
+      tx.insert(payments).values({
+        orgId: gym.organization.id,
+        memberId: gym.member.id,
+        takenBy: gym.staff.id,
+        amountFeninga: -5000,
+        method: 'cash',
+        stornoOf: payment.id,
+        stornoReason: 'Duplicate entry',
+        idempotencyKey: `key-${newId()}`,
+      }),
+    );
+
+    const rows = await db().select().from(payments).where(eq(payments.stornoOf, payment.id));
+    expect(rows).toHaveLength(1);
+  });
 });
 
 describe('payments', () => {
@@ -527,6 +551,27 @@ describe('checks on plain columns', () => {
     const error = await rejectionOf(make.plan(gym.organization.id, { priceFeninga: -1 }));
 
     expect(error).toMatchObject({ constraint: 'plans_price_not_negative' });
+  });
+
+  it.each([
+    ['a visits plan without a validity', { type: 'visits' as const, validDays: null }],
+    ['a days plan with a validity', { type: 'days' as const, validDays: 60 }],
+  ])('rejects %s', async (_case, overrides) => {
+    const gym = await make.gym();
+
+    const error = await rejectionOf(make.plan(gym.organization.id, overrides));
+
+    expect(error).toMatchObject({ constraint: 'plans_valid_days_for_visits' });
+  });
+
+  it.each([0, 367])('rejects a visits plan valid for %i days', async (validDays) => {
+    const gym = await make.gym();
+
+    const error = await rejectionOf(
+      make.plan(gym.organization.id, { type: 'visits', length: 12, validDays }),
+    );
+
+    expect(error).toMatchObject({ constraint: 'plans_valid_days_range' });
   });
 
   it('rejects an email with capital letters', async () => {

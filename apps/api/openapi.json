@@ -214,6 +214,10 @@
                               "frozen"
                             ]
                           },
+                          "paidUntil": {
+                            "nullable": true,
+                            "type": "string"
+                          },
                           "hasLogin": {
                             "type": "boolean"
                           },
@@ -230,6 +234,7 @@
                           "phone",
                           "photoUrl",
                           "status",
+                          "paidUntil",
                           "hasLogin",
                           "createdAt"
                         ],
@@ -251,7 +256,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_FAILED, also for an unknown cursor",
+            "description": "VALIDATION_FAILED, also for a malformed cursor",
             "content": {
               "application/json": {
                 "schema": {
@@ -269,6 +274,10 @@
                         "CONFLICT",
                         "PAYMENT_ALREADY_STORNOED",
                         "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
                         "MEMBER_NOT_FOUND",
                         "PLAN_NOT_FOUND",
                         "PLAN_NAME_TAKEN",
@@ -370,6 +379,10 @@
                         "frozen"
                       ]
                     },
+                    "paidUntil": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "hasLogin": {
                       "type": "boolean"
                     },
@@ -386,6 +399,7 @@
                     "phone",
                     "photoUrl",
                     "status",
+                    "paidUntil",
                     "hasLogin",
                     "createdAt"
                   ],
@@ -443,6 +457,10 @@
                         "frozen"
                       ]
                     },
+                    "paidUntil": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "hasLogin": {
                       "type": "boolean"
                     },
@@ -459,6 +477,7 @@
                     "phone",
                     "photoUrl",
                     "status",
+                    "paidUntil",
                     "hasLogin",
                     "createdAt"
                   ],
@@ -486,6 +505,10 @@
                         "CONFLICT",
                         "PAYMENT_ALREADY_STORNOED",
                         "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
                         "MEMBER_NOT_FOUND",
                         "PLAN_NOT_FOUND",
                         "PLAN_NAME_TAKEN",
@@ -585,6 +608,10 @@
                         "frozen"
                       ]
                     },
+                    "paidUntil": {
+                      "nullable": true,
+                      "type": "string"
+                    },
                     "hasLogin": {
                       "type": "boolean"
                     },
@@ -601,6 +628,7 @@
                     "phone",
                     "photoUrl",
                     "status",
+                    "paidUntil",
                     "hasLogin",
                     "createdAt"
                   ],
@@ -628,6 +656,10 @@
                         "CONFLICT",
                         "PAYMENT_ALREADY_STORNOED",
                         "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
                         "MEMBER_NOT_FOUND",
                         "PLAN_NOT_FOUND",
                         "PLAN_NAME_TAKEN",
@@ -659,6 +691,1010 @@
         },
         "tags": [
           "members"
+        ]
+      }
+    },
+    "/api/v1/payments": {
+      "get": {
+        "operationId": "PaymentsController_list",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "memberId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          },
+          {
+            "name": "date",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payments and stornos, newest first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "membershipId": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "amountFeninga": {
+                            "type": "integer",
+                            "minimum": -9007199254740991,
+                            "maximum": 9007199254740991
+                          },
+                          "method": {
+                            "type": "string",
+                            "enum": [
+                              "cash",
+                              "card"
+                            ]
+                          },
+                          "takenBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "shiftId": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "stornoOf": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "stornoReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "memberId",
+                          "membershipId",
+                          "amountFeninga",
+                          "method",
+                          "takenBy",
+                          "shiftId",
+                          "stornoOf",
+                          "stornoReason",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "items",
+                    "nextCursor"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "VALIDATION_FAILED, also for a malformed cursor",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      },
+      "post": {
+        "operationId": "PaymentsController_record",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "memberId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "planId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                  },
+                  "amountFeninga": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 10000000
+                  },
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "cash",
+                      "card"
+                    ]
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "memberId",
+                  "planId",
+                  "amountFeninga",
+                  "method",
+                  "idempotencyKey"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The payment, its membership period and the member; a retry with the same key answers the first result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "payment": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "membershipId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "amountFeninga": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "cash",
+                            "card"
+                          ]
+                        },
+                        "takenBy": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "shiftId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "stornoOf": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "stornoReason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "memberId",
+                        "membershipId",
+                        "amountFeninga",
+                        "method",
+                        "takenBy",
+                        "shiftId",
+                        "stornoOf",
+                        "stornoReason",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "membership": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "planId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "startsOn": {
+                          "type": "string"
+                        },
+                        "endsOn": {
+                          "type": "string"
+                        },
+                        "visitsLeft": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "frozenUntil": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "cancelledAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "memberId",
+                        "planId",
+                        "startsOn",
+                        "endsOn",
+                        "visitsLeft",
+                        "frozenUntil",
+                        "cancelledAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "memberNumber": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "photoUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "active",
+                            "expiring",
+                            "unpaid",
+                            "frozen"
+                          ]
+                        },
+                        "paidUntil": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "hasLogin": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "memberNumber",
+                        "name",
+                        "phone",
+                        "photoUrl",
+                        "status",
+                        "paidUntil",
+                        "hasLogin",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "payment",
+                    "membership",
+                    "member"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "MEMBER_NOT_FOUND or PLAN_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PAYMENT_AMOUNT_MISMATCH (details.priceFeninga), PLAN_ARCHIVED or IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payments"
+        ]
+      }
+    },
+    "/api/v1/payments/{id}/storno": {
+      "post": {
+        "operationId": "PaymentsController_storno",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "reason",
+                  "idempotencyKey"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The storno, the cancelled period and the member",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "payment": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "membershipId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "amountFeninga": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "cash",
+                            "card"
+                          ]
+                        },
+                        "takenBy": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "shiftId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "stornoOf": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "stornoReason": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "memberId",
+                        "membershipId",
+                        "amountFeninga",
+                        "method",
+                        "takenBy",
+                        "shiftId",
+                        "stornoOf",
+                        "stornoReason",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "membership": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "planId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "startsOn": {
+                          "type": "string"
+                        },
+                        "endsOn": {
+                          "type": "string"
+                        },
+                        "visitsLeft": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "frozenUntil": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "cancelledAt": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "memberId",
+                        "planId",
+                        "startsOn",
+                        "endsOn",
+                        "visitsLeft",
+                        "frozenUntil",
+                        "cancelledAt"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "member": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "memberNumber": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "phone": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "photoUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "active",
+                            "expiring",
+                            "unpaid",
+                            "frozen"
+                          ]
+                        },
+                        "paidUntil": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "hasLogin": {
+                          "type": "boolean"
+                        },
+                        "createdAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "memberNumber",
+                        "name",
+                        "phone",
+                        "photoUrl",
+                        "status",
+                        "paidUntil",
+                        "hasLogin",
+                        "createdAt"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "payment",
+                    "membership",
+                    "member"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "STORNO_NOT_ALLOWED: reception may storno only their own payments of today",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PAYMENT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PAYMENT_ALREADY_STORNOED, STORNO_NOT_LATEST or IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_STORNO: a storno cannot be stornoed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "payments"
         ]
       }
     },
@@ -713,6 +1749,12 @@
                             "minimum": 1,
                             "maximum": 9007199254740991
                           },
+                          "validDays": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 9007199254740991
+                          },
                           "archivedAt": {
                             "nullable": true,
                             "type": "string",
@@ -726,6 +1768,7 @@
                           "priceFeninga",
                           "type",
                           "length",
+                          "validDays",
                           "archivedAt"
                         ],
                         "additionalProperties": false
@@ -776,6 +1819,11 @@
                     "type": "integer",
                     "minimum": 1,
                     "maximum": 9007199254740991
+                  },
+                  "validDays": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 366
                   }
                 },
                 "required": [
@@ -822,6 +1870,12 @@
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
+                    "validDays": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
                     "archivedAt": {
                       "nullable": true,
                       "type": "string",
@@ -835,6 +1889,7 @@
                     "priceFeninga",
                     "type",
                     "length",
+                    "validDays",
                     "archivedAt"
                   ],
                   "additionalProperties": false
@@ -861,6 +1916,10 @@
                         "CONFLICT",
                         "PAYMENT_ALREADY_STORNOED",
                         "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
                         "MEMBER_NOT_FOUND",
                         "PLAN_NOT_FOUND",
                         "PLAN_NAME_TAKEN",
@@ -932,6 +1991,12 @@
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
+                    "validDays": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
                     "archivedAt": {
                       "nullable": true,
                       "type": "string",
@@ -945,6 +2010,7 @@
                     "priceFeninga",
                     "type",
                     "length",
+                    "validDays",
                     "archivedAt"
                   ],
                   "additionalProperties": false
@@ -971,6 +2037,10 @@
                         "CONFLICT",
                         "PAYMENT_ALREADY_STORNOED",
                         "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
                         "MEMBER_NOT_FOUND",
                         "PLAN_NOT_FOUND",
                         "PLAN_NAME_TAKEN",
@@ -1063,6 +2133,12 @@
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
+                    "validDays": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
                     "archivedAt": {
                       "nullable": true,
                       "type": "string",
@@ -1076,6 +2152,7 @@
                     "priceFeninga",
                     "type",
                     "length",
+                    "validDays",
                     "archivedAt"
                   ],
                   "additionalProperties": false
@@ -1102,6 +2179,10 @@
                         "CONFLICT",
                         "PAYMENT_ALREADY_STORNOED",
                         "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
                         "MEMBER_NOT_FOUND",
                         "PLAN_NOT_FOUND",
                         "PLAN_NAME_TAKEN",
@@ -1173,6 +2254,12 @@
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
+                    "validDays": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
                     "archivedAt": {
                       "nullable": true,
                       "type": "string",
@@ -1186,6 +2273,7 @@
                     "priceFeninga",
                     "type",
                     "length",
+                    "validDays",
                     "archivedAt"
                   ],
                   "additionalProperties": false
@@ -1236,6 +2324,12 @@
                       "minimum": 1,
                       "maximum": 9007199254740991
                     },
+                    "validDays": {
+                      "nullable": true,
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 9007199254740991
+                    },
                     "archivedAt": {
                       "nullable": true,
                       "type": "string",
@@ -1249,6 +2343,7 @@
                     "priceFeninga",
                     "type",
                     "length",
+                    "validDays",
                     "archivedAt"
                   ],
                   "additionalProperties": false
@@ -1275,6 +2370,10 @@
                         "CONFLICT",
                         "PAYMENT_ALREADY_STORNOED",
                         "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
                         "MEMBER_NOT_FOUND",
                         "PLAN_NOT_FOUND",
                         "PLAN_NAME_TAKEN",

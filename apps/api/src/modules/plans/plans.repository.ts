@@ -11,6 +11,7 @@ const planColumns = {
   priceFeninga: plans.priceFeninga,
   type: plans.type,
   length: plans.length,
+  validDays: plans.validDays,
   archivedAt: plans.archivedAt,
 };
 

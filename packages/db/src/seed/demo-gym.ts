@@ -147,8 +147,13 @@ export async function seedDemoGym(db: Database, options: SeedOptions): Promise<S
     ) as Record<PlanKey, string>;
     await tx.insert(plans).values(
       (Object.keys(PLANS) as PlanKey[]).map((key) => {
-        const { validDays: _validDays, ...plan } = PLANS[key];
-        return { id: planIds[key], orgId, ...plan };
+        const { validDays, ...plan } = PLANS[key];
+        return {
+          id: planIds[key],
+          orgId,
+          ...plan,
+          validDays: plan.type === 'visits' ? validDays : null,
+        };
       }),
     );
 

@@ -103,6 +103,7 @@ describe('adding a member', () => {
       phone: '061 123 456',
       photoUrl: null,
       status: 'pending',
+      paidUntil: null,
       hasLogin: false,
       createdAt: expect.any(String),
     });

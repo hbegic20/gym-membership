@@ -15,6 +15,7 @@ const monthly: Plan = {
   priceFeninga: 5000,
   type: 'days',
   length: 30,
+  validDays: null,
   archivedAt: null,
 };
 

@@ -15,6 +15,7 @@ import { HealthController } from './health/health.controller';
 import { loggerOptions } from './logging/logger';
 import { MeModule } from './modules/me/me.module';
 import { MembersModule } from './modules/members/members.module';
+import { PaymentsModule } from './modules/payments/payments.module';
 import { PlansModule } from './modules/plans/plans.module';
 
 @Module({})
@@ -44,6 +45,7 @@ export class AppModule {
         AuthModule.forRoot(authOptions),
         MeModule,
         MembersModule,
+        PaymentsModule,
         PlansModule,
         ...featureModules,
       ],

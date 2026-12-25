@@ -13,6 +13,8 @@ export type PlanType = (typeof PLAN_TYPES)[number];
 export const PAYMENT_METHODS = ['cash', 'card'] as const;
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
 
+export const EXPIRING_WITHIN_DAYS = 7;
+
 export const LIMITS = {
   nameLength: 120,
   planNameLength: 80,
@@ -23,6 +25,7 @@ export const LIMITS = {
   maxPriceFeninga: 10_000_000,
   maxPlanDays: 366,
   maxPlanVisits: 100,
+  maxVisitValidDays: 366,
   pageSizeDefault: 50,
   pageSizeMax: 100,
 } as const;

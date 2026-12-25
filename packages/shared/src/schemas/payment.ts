@@ -9,6 +9,7 @@ import {
   pageQuerySchema,
   positiveFeningaSchema,
 } from './primitives';
+import { memberSchema } from './member';
 
 export const paymentMethodSchema = z.enum(PAYMENT_METHODS);
 
@@ -17,7 +18,6 @@ export const recordPaymentSchema = z.strictObject({
   planId: idSchema,
   amountFeninga: positiveFeningaSchema,
   method: paymentMethodSchema,
-  startsOn: calendarDateSchema.optional(),
   idempotencyKey: idempotencyKeySchema,
 });
 
@@ -44,7 +44,32 @@ export const paymentSchema = z.object({
   createdAt: instantSchema,
 });
 
+export const paymentListSchema = z.object({
+  items: z.array(paymentSchema),
+  nextCursor: z.string().nullable(),
+});
+
+export const membershipSchema = z.object({
+  id: idSchema,
+  memberId: idSchema,
+  planId: idSchema,
+  startsOn: calendarDateSchema,
+  endsOn: calendarDateSchema,
+  visitsLeft: z.int().min(0).nullable(),
+  frozenUntil: calendarDateSchema.nullable(),
+  cancelledAt: instantSchema.nullable(),
+});
+
+export const recordedPaymentSchema = z.object({
+  payment: paymentSchema,
+  membership: membershipSchema,
+  member: memberSchema,
+});
+
 export type RecordPaymentInput = z.infer<typeof recordPaymentSchema>;
 export type StornoPaymentInput = z.infer<typeof stornoPaymentSchema>;
 export type PaymentListQuery = z.infer<typeof paymentListQuerySchema>;
 export type Payment = z.infer<typeof paymentSchema>;
+export type PaymentList = z.infer<typeof paymentListSchema>;
+export type Membership = z.infer<typeof membershipSchema>;
+export type RecordedPayment = z.infer<typeof recordedPaymentSchema>;
