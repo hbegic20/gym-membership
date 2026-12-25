@@ -84,6 +84,38 @@ export interface paths {
         patch: operations["MembersController_update"];
         trace?: never;
     };
+    "/api/v1/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PaymentsController_list"];
+        put?: never;
+        post: operations["PaymentsController_record"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/payments/{id}/storno": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PaymentsController_storno"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/plans": {
         parameters: {
             query?: never;
@@ -261,6 +293,7 @@ export interface operations {
                             photoUrl: string | null;
                             /** @enum {string} */
                             status: "pending" | "active" | "expiring" | "unpaid" | "frozen";
+                            paidUntil: string | null;
                             hasLogin: boolean;
                             /** Format: date-time */
                             createdAt: string;
@@ -269,7 +302,7 @@ export interface operations {
                     };
                 };
             };
-            /** @description VALIDATION_FAILED, also for an unknown cursor */
+            /** @description VALIDATION_FAILED, also for a malformed cursor */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -277,7 +310,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -317,6 +350,7 @@ export interface operations {
                         photoUrl: string | null;
                         /** @enum {string} */
                         status: "pending" | "active" | "expiring" | "unpaid" | "frozen";
+                        paidUntil: string | null;
                         hasLogin: boolean;
                         /** Format: date-time */
                         createdAt: string;
@@ -349,6 +383,7 @@ export interface operations {
                         photoUrl: string | null;
                         /** @enum {string} */
                         status: "pending" | "active" | "expiring" | "unpaid" | "frozen";
+                        paidUntil: string | null;
                         hasLogin: boolean;
                         /** Format: date-time */
                         createdAt: string;
@@ -363,7 +398,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -403,6 +438,7 @@ export interface operations {
                         photoUrl: string | null;
                         /** @enum {string} */
                         status: "pending" | "active" | "expiring" | "unpaid" | "frozen";
+                        paidUntil: string | null;
                         hasLogin: boolean;
                         /** Format: date-time */
                         createdAt: string;
@@ -417,7 +453,317 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_list: {
+        parameters: {
+            query?: {
+                limit?: number;
+                cursor?: string;
+                memberId?: string;
+                date?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Payments and stornos, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            memberId: string;
+                            /** Format: uuid */
+                            membershipId: string | null;
+                            amountFeninga: number;
+                            /** @enum {string} */
+                            method: "cash" | "card";
+                            /** Format: uuid */
+                            takenBy: string;
+                            /** Format: uuid */
+                            shiftId: string | null;
+                            /** Format: uuid */
+                            stornoOf: string | null;
+                            stornoReason: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                        nextCursor: string | null;
+                    };
+                };
+            };
+            /** @description VALIDATION_FAILED, also for a malformed cursor */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_record: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    memberId: string;
+                    /** Format: uuid */
+                    planId: string;
+                    amountFeninga: number;
+                    /** @enum {string} */
+                    method: "cash" | "card";
+                    idempotencyKey: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The payment, its membership period and the member; a retry with the same key answers the first result */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        payment: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            memberId: string;
+                            /** Format: uuid */
+                            membershipId: string | null;
+                            amountFeninga: number;
+                            /** @enum {string} */
+                            method: "cash" | "card";
+                            /** Format: uuid */
+                            takenBy: string;
+                            /** Format: uuid */
+                            shiftId: string | null;
+                            /** Format: uuid */
+                            stornoOf: string | null;
+                            stornoReason: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                        membership: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            memberId: string;
+                            /** Format: uuid */
+                            planId: string;
+                            startsOn: string;
+                            endsOn: string;
+                            visitsLeft: number | null;
+                            frozenUntil: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                        };
+                        member: {
+                            /** Format: uuid */
+                            id: string;
+                            memberNumber: number;
+                            name: string;
+                            phone: string | null;
+                            photoUrl: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "active" | "expiring" | "unpaid" | "frozen";
+                            paidUntil: string | null;
+                            hasLogin: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+            /** @description MEMBER_NOT_FOUND or PLAN_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+            /** @description PAYMENT_AMOUNT_MISMATCH (details.priceFeninga), PLAN_ARCHIVED or IDEMPOTENCY_KEY_REUSED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+        };
+    };
+    PaymentsController_storno: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                    idempotencyKey: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The storno, the cancelled period and the member */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        payment: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            memberId: string;
+                            /** Format: uuid */
+                            membershipId: string | null;
+                            amountFeninga: number;
+                            /** @enum {string} */
+                            method: "cash" | "card";
+                            /** Format: uuid */
+                            takenBy: string;
+                            /** Format: uuid */
+                            shiftId: string | null;
+                            /** Format: uuid */
+                            stornoOf: string | null;
+                            stornoReason: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                        membership: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            memberId: string;
+                            /** Format: uuid */
+                            planId: string;
+                            startsOn: string;
+                            endsOn: string;
+                            visitsLeft: number | null;
+                            frozenUntil: string | null;
+                            /** Format: date-time */
+                            cancelledAt: string | null;
+                        };
+                        member: {
+                            /** Format: uuid */
+                            id: string;
+                            memberNumber: number;
+                            name: string;
+                            phone: string | null;
+                            photoUrl: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "active" | "expiring" | "unpaid" | "frozen";
+                            paidUntil: string | null;
+                            hasLogin: boolean;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                    };
+                };
+            };
+            /** @description STORNO_NOT_ALLOWED: reception may storno only their own payments of today */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+            /** @description PAYMENT_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+            /** @description PAYMENT_ALREADY_STORNOED, STORNO_NOT_LATEST or IDEMPOTENCY_KEY_REUSED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+            /** @description INVALID_STORNO: a storno cannot be stornoed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -452,6 +798,7 @@ export interface operations {
                             /** @enum {string} */
                             type: "days" | "visits";
                             length: number;
+                            validDays: number | null;
                             /** Format: date-time */
                             archivedAt: string | null;
                         }[];
@@ -475,6 +822,7 @@ export interface operations {
                     /** @enum {string} */
                     type: "days" | "visits";
                     length: number;
+                    validDays?: number;
                 };
             };
         };
@@ -493,6 +841,7 @@ export interface operations {
                         /** @enum {string} */
                         type: "days" | "visits";
                         length: number;
+                        validDays: number | null;
                         /** Format: date-time */
                         archivedAt: string | null;
                     };
@@ -506,7 +855,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -538,6 +887,7 @@ export interface operations {
                         /** @enum {string} */
                         type: "days" | "visits";
                         length: number;
+                        validDays: number | null;
                         /** Format: date-time */
                         archivedAt: string | null;
                     };
@@ -551,7 +901,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -590,6 +940,7 @@ export interface operations {
                         /** @enum {string} */
                         type: "days" | "visits";
                         length: number;
+                        validDays: number | null;
                         /** Format: date-time */
                         archivedAt: string | null;
                     };
@@ -603,7 +954,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -635,6 +986,7 @@ export interface operations {
                         /** @enum {string} */
                         type: "days" | "visits";
                         length: number;
+                        validDays: number | null;
                         /** Format: date-time */
                         archivedAt: string | null;
                     };
@@ -665,6 +1017,7 @@ export interface operations {
                         /** @enum {string} */
                         type: "days" | "visits";
                         length: number;
+                        validDays: number | null;
                         /** Format: date-time */
                         archivedAt: string | null;
                     };
@@ -678,7 +1031,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
