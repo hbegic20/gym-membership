@@ -35,6 +35,17 @@ describe('log redaction', () => {
     expect(output()).toContain('Alex');
   });
 
+  it('hides the cookies a response sets, such as the device token', () => {
+    const { logger, output } = capture();
+
+    logger.info({
+      res: { headers: { 'set-cookie': ['__Host-gym_device=device-token-value; HttpOnly'] } },
+    });
+
+    expect(output()).not.toContain('device-token-value');
+    expect(output()).toContain('[Redacted]');
+  });
+
   it('keeps error codes, which are needed for debugging', () => {
     const { logger, output } = capture();
 

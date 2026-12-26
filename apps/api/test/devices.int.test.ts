@@ -178,7 +178,7 @@ describe('the current device', () => {
       .set('Cookie', deviceCookie)
       .expect(401);
     expect(response.body.code).toBe('DEVICE_NOT_PAIRED');
-    expect(setCookies(response).some((value) => value.startsWith(DEVICE_COOKIE))).toBe(false);
+    expect(deviceSetCookie(response)).toMatch(/^gym_device=; .*Expires=Thu, 01 Jan 1970/);
   });
 
   it('does not let a device token reach the owner routes', async () => {
@@ -272,6 +272,20 @@ describe('org isolation', () => {
     expect(revoked.body.code).toBe('DEVICE_NOT_FOUND');
     const [row] = await owner.db.select().from(devices).where(eq(devices.id, device.id));
     expect(row?.revokedAt).toBeNull();
+  });
+
+  it('keeps a session of one gym and a device of another apart on the same request', async () => {
+    const mine = await pairDevice();
+    const theirs = await pairDevice(otherOwnerCookie);
+    const both = `${ownerCookie}; ${theirs.deviceCookie}`;
+
+    const listed = (await as(both).get('/devices').expect(200)).body as DeviceList;
+    const current = (await as(both).get('/devices/current').expect(200)).body as CurrentDevice;
+
+    expect(listed.items.map((item) => item.id)).toContain(mine.device.id);
+    expect(listed.items.map((item) => item.id)).not.toContain(theirs.device.id);
+    expect(current.device.id).toBe(theirs.device.id);
+    expect(current.gym.id).toBe(otherGym.id);
   });
 
   it('gives a device only its own gym', async () => {
