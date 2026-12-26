@@ -36,6 +36,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/members/{id}/credentials": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CredentialsController_list"];
+        put?: never;
+        post: operations["CredentialsController_issue"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/credentials/{id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CredentialsController_block"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/members/{id}/qr/reissue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CredentialsController_reissueQr"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/qr-secret": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CredentialsController_qrSecret"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/devices": {
         parameters: {
             query?: never;
@@ -274,6 +338,287 @@ export interface operations {
             };
         };
     };
+    CredentialsController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The member QR, cards and tags, active ones first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            memberId: string;
+                            /** @enum {string} */
+                            type: "qr" | "card" | "tag";
+                            code: string | null;
+                            /** Format: date-time */
+                            blockedAt: string | null;
+                            blockReason: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description MEMBER_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+        };
+    };
+    CredentialsController_issue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    type: "card" | "tag";
+                    code: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The new card or tag */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        memberId: string;
+                        /** @enum {string} */
+                        type: "qr" | "card" | "tag";
+                        code: string | null;
+                        /** Format: date-time */
+                        blockedAt: string | null;
+                        blockReason: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description MEMBER_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+            /** @description CREDENTIAL_CODE_TAKEN or CREDENTIAL_TYPE_ACTIVE */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+        };
+    };
+    CredentialsController_block: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The blocked credential; blocking twice changes nothing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        memberId: string;
+                        /** @enum {string} */
+                        type: "qr" | "card" | "tag";
+                        code: string | null;
+                        /** Format: date-time */
+                        blockedAt: string | null;
+                        blockReason: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description CREDENTIAL_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+        };
+    };
+    CredentialsController_reissueQr: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    reason: string;
+                };
+            };
+        };
+        responses: {
+            /** @description The new QR; the old one is blocked with the reason */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        memberId: string;
+                        /** @enum {string} */
+                        type: "qr" | "card" | "tag";
+                        code: string | null;
+                        /** Format: date-time */
+                        blockedAt: string | null;
+                        blockReason: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description MEMBER_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+        };
+    };
+    CredentialsController_qrSecret: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description My QR secret; my first QR is created on the first call */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        handle: string;
+                        secret: string;
+                        /** @enum {number} */
+                        digits: 8;
+                        /** @enum {number} */
+                        period: 30;
+                        /** Format: date-time */
+                        serverTime: string;
+                    };
+                };
+            };
+            /** @description MEMBER_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+        };
+    };
     DevicesController_list: {
         parameters: {
             query?: never;
@@ -388,7 +733,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -443,7 +788,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -580,7 +925,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -670,7 +1015,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -727,7 +1072,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -790,7 +1135,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -887,7 +1232,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -902,7 +1247,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -995,7 +1340,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -1010,7 +1355,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -1025,7 +1370,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -1040,7 +1385,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -1132,7 +1477,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -1180,7 +1525,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -1235,7 +1580,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
@@ -1316,7 +1661,7 @@ export interface operations {
                 content: {
                     "application/json": {
                         /** @enum {string} */
-                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
                         message: string;
                         details?: unknown;
                         requestId?: string;
