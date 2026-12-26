@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
-import type { CookieOptions } from 'express';
+import type { CookieOptions, Response } from 'express';
 
 export const DEVICE_COOKIE = 'gym_device';
 
@@ -37,4 +37,8 @@ export function deviceCookieOptions(production: boolean): CookieOptions {
     path: '/',
     maxAge: LONGEST_COOKIE_LIFETIME_MS,
   };
+}
+
+export function setDeviceCookie(response: Response, token: string, production: boolean): void {
+  response.cookie(DEVICE_COOKIE, token, deviceCookieOptions(production));
 }

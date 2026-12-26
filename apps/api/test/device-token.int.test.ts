@@ -75,6 +75,22 @@ describe('device token access rule', () => {
     expect(second.body).toEqual({ orgId: otherGym.id, deviceId: there.id });
   });
 
+  it('renews the cookie on every request the device makes', async () => {
+    const device = await pairDevice(gym, ownerId);
+
+    const response = await request(server())
+      .get('/api/v1/test/access/device')
+      .set('Cookie', deviceCookie(device.token))
+      .expect(200);
+
+    const cookies = response.headers['set-cookie'] as unknown as string[];
+    expect(cookies.find((cookie) => cookie.startsWith(`${DEVICE_COOKIE}=`))).toMatch(
+      new RegExp(
+        `^${DEVICE_COOKIE}=${device.token}; Max-Age=34560000; Path=/;.*HttpOnly.*SameSite=Lax`,
+      ),
+    );
+  });
+
   it.each([
     ['no cookie', null],
     ['an unknown token', newDeviceToken()],

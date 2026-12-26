@@ -2,12 +2,19 @@ import { USER_ROLES, type UserRole } from '@gym/shared';
 import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { fromNodeHeaders } from 'better-auth/node';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { APP_CONFIG, type AppConfig } from '../config/config';
 import { RequestContext } from '../context/request-context';
 import { AppError } from '../errors/app-error';
 import { ACCESS_RULE, decideAccess, type AccessRule, type DeviceAccessRule } from './access';
 import { AUTH, type Auth } from './auth';
-import { DEVICE_COOKIE, hashDeviceToken, isDeviceToken, readCookie } from './device-token';
+import {
+  DEVICE_COOKIE,
+  hashDeviceToken,
+  isDeviceToken,
+  readCookie,
+  setDeviceCookie,
+} from './device-token';
 import { PairedDevices } from './paired-devices';
 
 interface SignedInUser {
@@ -31,6 +38,7 @@ export class AuthGuard implements CanActivate {
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(RequestContext) private readonly context: RequestContext,
     @Inject(PairedDevices) private readonly pairedDevices: PairedDevices,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   async canActivate(execution: ExecutionContext): Promise<boolean> {
@@ -65,19 +73,20 @@ export class AuthGuard implements CanActivate {
   }
 
   private async enterAsDevice(execution: ExecutionContext, rule: DeviceAccessRule): Promise<void> {
-    const request = execution.switchToHttp().getRequest<Request>();
-    const token = readCookie(request.headers.cookie, DEVICE_COOKIE);
+    const http = execution.switchToHttp();
+    const token = readCookie(http.getRequest<Request>().headers.cookie, DEVICE_COOKIE);
     const device =
       token && isDeviceToken(token)
         ? await this.pairedDevices.findActiveByTokenHashAcrossGyms(hashDeviceToken(token))
         : null;
-    if (!device) {
+    if (!token || !device) {
       throw new AppError('DEVICE_NOT_PAIRED', 401, 'This device is not paired or was revoked.');
     }
     if (!rule.kinds.includes(device.kind)) {
       throw new AppError('FORBIDDEN', 403, 'This kind of device may not do this.');
     }
     this.context.enter({ orgId: device.orgId, deviceId: device.id });
+    setDeviceCookie(http.getResponse<Response>(), token, this.config.nodeEnv === 'production');
   }
 
   private async signedInUser(execution: ExecutionContext): Promise<SignedInUser | null> {
