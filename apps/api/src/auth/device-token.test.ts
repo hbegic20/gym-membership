@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEVICE_COOKIE,
+  deviceCookieName,
   deviceCookieOptions,
   hashDeviceToken,
   isDeviceToken,
   newDeviceToken,
   readCookie,
+  readDeviceToken,
 } from './device-token';
 
 describe('device tokens', () => {
@@ -61,5 +63,20 @@ describe('deviceCookieOptions', () => {
       path: '/',
       maxAge: 400 * 24 * 60 * 60 * 1000,
     });
+  });
+});
+
+describe('deviceCookieName', () => {
+  it('uses the __Host- prefix in production, so no subdomain can plant the cookie', () => {
+    expect(deviceCookieName(true)).toBe('__Host-gym_device');
+    expect(deviceCookieName(false)).toBe('gym_device');
+  });
+
+  it('reads only the cookie of its own environment', () => {
+    const header = 'gym_device=plain; __Host-gym_device=secure';
+
+    expect(readDeviceToken(header, true)).toBe('secure');
+    expect(readDeviceToken(header, false)).toBe('plain');
+    expect(readDeviceToken('gym_device=plain', true)).toBeNull();
   });
 });

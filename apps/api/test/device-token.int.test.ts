@@ -124,6 +124,24 @@ describe('device token access rule', () => {
     expect(response.body.code).toBe('DEVICE_NOT_PAIRED');
   });
 
+  it('clears the cookie of a revoked or unknown device, so the browser stops sending it', async () => {
+    const response = await request(server())
+      .get('/api/v1/test/access/device')
+      .set('Cookie', deviceCookie(newDeviceToken()))
+      .expect(401);
+
+    const cookies = response.headers['set-cookie'] as unknown as string[];
+    expect(cookies.find((cookie) => cookie.startsWith(`${DEVICE_COOKIE}=`))).toMatch(
+      /^gym_device=; Path=\/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax$/,
+    );
+  });
+
+  it('does not set or clear any cookie when no device cookie was sent', async () => {
+    const response = await request(server()).get('/api/v1/test/access/device').expect(401);
+
+    expect(response.headers['set-cookie']).toBeUndefined();
+  });
+
   it('does not accept a staff session in place of a device token', async () => {
     const signedIn = await signInAs(server(), inbox, gym, 'owner');
 

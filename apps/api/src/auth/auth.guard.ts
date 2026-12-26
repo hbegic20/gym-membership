@@ -9,10 +9,10 @@ import { AppError } from '../errors/app-error';
 import { ACCESS_RULE, decideAccess, type AccessRule, type DeviceAccessRule } from './access';
 import { AUTH, type Auth } from './auth';
 import {
-  DEVICE_COOKIE,
+  clearDeviceCookie,
   hashDeviceToken,
   isDeviceToken,
-  readCookie,
+  readDeviceToken,
   setDeviceCookie,
 } from './device-token';
 import { PairedDevices } from './paired-devices';
@@ -74,19 +74,24 @@ export class AuthGuard implements CanActivate {
 
   private async enterAsDevice(execution: ExecutionContext, rule: DeviceAccessRule): Promise<void> {
     const http = execution.switchToHttp();
-    const token = readCookie(http.getRequest<Request>().headers.cookie, DEVICE_COOKIE);
+    const response = http.getResponse<Response>();
+    const production = this.config.nodeEnv === 'production';
+    const token = readDeviceToken(http.getRequest<Request>().headers.cookie, production);
     const device =
       token && isDeviceToken(token)
         ? await this.pairedDevices.findActiveByTokenHashAcrossGyms(hashDeviceToken(token))
         : null;
     if (!token || !device) {
+      if (token !== null) {
+        clearDeviceCookie(response, production);
+      }
       throw new AppError('DEVICE_NOT_PAIRED', 401, 'This device is not paired or was revoked.');
     }
     if (!rule.kinds.includes(device.kind)) {
       throw new AppError('FORBIDDEN', 403, 'This kind of device may not do this.');
     }
     this.context.enter({ orgId: device.orgId, deviceId: device.id });
-    setDeviceCookie(http.getResponse<Response>(), token, this.config.nodeEnv === 'production');
+    setDeviceCookie(response, token, production);
   }
 
   private async signedInUser(execution: ExecutionContext): Promise<SignedInUser | null> {

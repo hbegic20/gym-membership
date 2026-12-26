@@ -2,6 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { CookieOptions, Response } from 'express';
 
 export const DEVICE_COOKIE = 'gym_device';
+const SECURE_DEVICE_COOKIE = `__Host-${DEVICE_COOKIE}`;
 
 const TOKEN_BYTES = 32;
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
@@ -39,6 +40,19 @@ export function deviceCookieOptions(production: boolean): CookieOptions {
   };
 }
 
+export function deviceCookieName(production: boolean): string {
+  return production ? SECURE_DEVICE_COOKIE : DEVICE_COOKIE;
+}
+
+export function readDeviceToken(header: string | undefined, production: boolean): string | null {
+  return readCookie(header, deviceCookieName(production));
+}
+
 export function setDeviceCookie(response: Response, token: string, production: boolean): void {
-  response.cookie(DEVICE_COOKIE, token, deviceCookieOptions(production));
+  response.cookie(deviceCookieName(production), token, deviceCookieOptions(production));
+}
+
+export function clearDeviceCookie(response: Response, production: boolean): void {
+  const { maxAge: _maxAge, ...options } = deviceCookieOptions(production);
+  response.clearCookie(deviceCookieName(production), options);
 }
