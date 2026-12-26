@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fromDatabaseError } from './database-errors';
+import { fromDatabaseError, violatesConstraint } from './database-errors';
 
 const pg = (code: string, constraint?: string) =>
   Object.assign(new Error('raw database message with SQL'), { code, constraint });
@@ -17,6 +17,8 @@ describe('fromDatabaseError', () => {
     [pg('23514', 'memberships_ends_after_start'), 'VALIDATION_FAILED', 422],
     [pg('22P02'), 'VALIDATION_FAILED', 400],
     [pg('GY002'), 'INVALID_STORNO', 422],
+    [pg('23505', 'credentials_org_id_code_unique'), 'CREDENTIAL_CODE_TAKEN', 409],
+    [pg('23505', 'credentials_one_active_per_type'), 'CREDENTIAL_TYPE_ACTIVE', 409],
   ])('maps %s to %s', (error, code, status) => {
     expect(fromDatabaseError(error)).toMatchObject({ code, status });
   });
@@ -41,6 +43,22 @@ describe('fromDatabaseError', () => {
       expect(error?.details).toBeUndefined();
     },
   );
+
+  it('names the code field of a taken credential code', () => {
+    expect(fromDatabaseError(pg('23505', 'credentials_org_id_code_unique'))?.details).toEqual({
+      field: 'code',
+    });
+  });
+
+  it('tells whether an error broke one named constraint, also when wrapped', () => {
+    const taken = wrapped(pg('23505', 'credentials_org_id_qr_handle_unique'));
+
+    expect(violatesConstraint(taken, 'credentials_org_id_qr_handle_unique')).toBe(true);
+    expect(violatesConstraint(taken, 'credentials_org_id_code_unique')).toBe(false);
+    expect(violatesConstraint(new Error('boom'), 'credentials_org_id_qr_handle_unique')).toBe(
+      false,
+    );
+  });
 
   it('reveals nothing about which reference was missing', () => {
     expect(fromDatabaseError(pg('23503', 'payments_member_same_org_fk'))?.details).toBeUndefined();
