@@ -1,5 +1,9 @@
 import 'reflect-metadata';
-import { PATH_METADATA, ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
+import {
+  PATH_METADATA,
+  RESPONSE_PASSTHROUGH_METADATA,
+  ROUTE_ARGS_METADATA,
+} from '@nestjs/common/constants';
 import { RouteParamtypes } from '@nestjs/common/internal';
 import { MetadataScanner, ModulesContainer, Reflector } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
@@ -44,6 +48,8 @@ function routesOf(application: NestExpressApplication): Route[] {
         })
         .map((method) => {
           const handler = prototype[method] as () => unknown;
+          const passthrough =
+            Reflect.getMetadata(RESPONSE_PASSTHROUGH_METADATA, metatype, method) === true;
           const routeArguments = (Reflect.getMetadata(ROUTE_ARGS_METADATA, metatype, method) ??
             {}) as Record<string, RouteArgument>;
           return {
@@ -52,11 +58,13 @@ function routesOf(application: NestExpressApplication): Route[] {
               reflector.getAllAndOverride(ACCESS_RULE, [handler, metatype]) !== undefined,
             unvalidatedArguments: Object.entries(routeArguments)
               .filter(([key, argument]) => {
-                const isValidatedInput = VALIDATED_INPUTS.has(key.split(':')[0] ?? '');
+                const type = key.split(':')[0] ?? '';
                 const hasZodPipe = (argument.pipes ?? []).some(
                   (pipe) => pipe instanceof ZodValidationPipe,
                 );
-                return !(isValidatedInput && hasZodPipe);
+                const isPassthroughResponse =
+                  type === String(RouteParamtypes.RESPONSE) && passthrough;
+                return !((VALIDATED_INPUTS.has(type) && hasZodPipe) || isPassthroughResponse);
               })
               .map(([key]) => key),
           };
@@ -113,7 +121,7 @@ describe('every route of the app', () => {
     expect(undeclared).toEqual([]);
   });
 
-  it('takes request input only as a body, query or param validated with a Zod schema', () => {
+  it('takes request input only as a body, query or param validated with a Zod schema, and the response only as passthrough', () => {
     const unvalidated = routesOf(app).filter((route) => route.unvalidatedArguments.length > 0);
 
     expect(unvalidated.map((route) => [route.name, route.unvalidatedArguments])).toEqual([]);
