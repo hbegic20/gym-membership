@@ -17,6 +17,8 @@ const SENSITIVE_FIELDS = [
   'codeHash',
   'token',
   'tokenHash',
+  'handle',
+  'qrHandle',
   'accessToken',
   'refreshToken',
   'idToken',

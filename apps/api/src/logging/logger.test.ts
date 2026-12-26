@@ -25,11 +25,12 @@ describe('log redaction', () => {
       phone: '+387 61 123 456',
       member: { contact: { email: 'deep@example.com', phone: '061 999 888' } },
       device: { deviceToken: 'device-secret', qrSecret: 'qr-secret' },
+      qr: { handle: '00000004242', qrHandle: '00000004343' },
       config: { qrSecretKey: 'qr-secret-key', authSecret: 'auth-secret' },
     });
 
     expect(output()).not.toMatch(
-      /abc123|token-xyz|ana@example\.com|123456|hunter2|123 456|deep@example|999 888|device-secret|qr-secret|auth-secret/,
+      /abc123|token-xyz|ana@example\.com|123456|hunter2|123 456|deep@example|999 888|device-secret|qr-secret|auth-secret|00000004242|00000004343/,
     );
     expect(output()).toContain('[Redacted]');
     expect(output()).toContain('Alex');
