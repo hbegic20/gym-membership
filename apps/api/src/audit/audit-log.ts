@@ -14,7 +14,8 @@ interface AuditSnapshots {
 
 export type AuditEntity = keyof AuditSnapshots;
 
-export type AuditAction = 'create' | 'update' | 'archive' | 'restore' | 'storno' | 'cancel' | 'revoke';
+export type AuditAction =
+  'create' | 'update' | 'archive' | 'restore' | 'storno' | 'cancel' | 'revoke';
 
 export interface AuditEntry<Entity extends AuditEntity> {
   action: AuditAction;
