@@ -123,7 +123,8 @@ export class CredentialsRepository {
       .where(
         and(this.ofMember(memberId), eq(credentials.type, 'qr'), isNull(credentials.blockedAt)),
       )
-      .limit(1);
+      .limit(1)
+      .for('update');
     if (!row) {
       return null;
     }
@@ -134,6 +135,15 @@ export class CredentialsRepository {
     return { credential: toCredential(credential), handle, qrSecret };
   }
 
+  async hasAnyQr(tx: Transaction, memberId: string): Promise<boolean> {
+    const [row] = await tx
+      .select({ id: credentials.id })
+      .from(credentials)
+      .where(and(this.ofMember(memberId), eq(credentials.type, 'qr')))
+      .limit(1);
+    return row !== undefined;
+  }
+
   async insertStatic(
     tx: Transaction,
     memberId: string,
@@ -141,7 +151,7 @@ export class CredentialsRepository {
   ): Promise<Credential> {
     const [row] = await tx
       .insert(credentials)
-      .values({ ...input, memberId, orgId: this.context.orgId, issuedBy: this.staffId() })
+      .values({ ...input, memberId, orgId: this.context.orgId, issuedBy: this.actorUserId() })
       .returning(credentialColumns);
     if (!row) {
       throw new Error('Inserting a credential returned no row.');
@@ -161,7 +171,7 @@ export class CredentialsRepository {
             type: 'qr',
             qrHandle: qr.handle,
             qrSecret: qr.qrSecret,
-            issuedBy: this.context.userId ?? null,
+            issuedBy: this.actorUserId(),
           })
           .returning(credentialColumns),
       );
@@ -177,16 +187,13 @@ export class CredentialsRepository {
     }
   }
 
-  async block(tx: Transaction, id: string, reason: string): Promise<Credential> {
+  async block(tx: Transaction, id: string, reason: string): Promise<Credential | null> {
     const [row] = await tx
       .update(credentials)
-      .set({ blockedAt: sql`now()`, blockedBy: this.staffId(), blockReason: reason })
-      .where(this.byId(id))
+      .set({ blockedAt: sql`now()`, blockedBy: this.actorUserId(), blockReason: reason })
+      .where(and(this.byId(id), isNull(credentials.blockedAt)))
       .returning(credentialColumns);
-    if (!row) {
-      throw new Error('Blocking a locked credential changed no row.');
-    }
-    return toCredential(row);
+    return row ? toCredential(row) : null;
   }
 
   async now(tx: Transaction): Promise<string> {
@@ -210,14 +217,12 @@ export class CredentialsRepository {
     return row?.id ?? null;
   }
 
-  private staffId(): string {
-    const staffId = this.context.userId;
-    if (!staffId) {
-      throw new Error(
-        'Changing a credential needs a signed-in staff member in the request context.',
-      );
+  private actorUserId(): string {
+    const userId = this.context.userId;
+    if (!userId) {
+      throw new Error('Changing a credential needs a signed-in user in the request context.');
     }
-    return staffId;
+    return userId;
   }
 
   private memberById(memberId: string): SQL | undefined {

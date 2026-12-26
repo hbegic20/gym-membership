@@ -73,7 +73,11 @@ export class CredentialsService {
       if (credential.blockedAt) {
         return credential;
       }
-      return this.blockLocked(tx, credential, input.reason);
+      const blocked = await this.blockLocked(tx, credential, input.reason);
+      if (!blocked) {
+        throw new Error('Blocking a locked, active credential changed no row.');
+      }
+      return blocked;
     });
   }
 
@@ -95,7 +99,7 @@ export class CredentialsService {
         throw memberNotFound();
       }
       const qr =
-        (await this.credentials.activeQr(tx, memberId)) ?? (await this.createQr(tx, memberId));
+        (await this.credentials.activeQr(tx, memberId)) ?? (await this.createFirstQr(tx, memberId));
       return {
         handle: qr.handle,
         secret: base32Encode(this.decrypt(qr)),
@@ -112,12 +116,22 @@ export class CredentialsService {
     }
   }
 
+  private async createFirstQr(tx: Transaction, memberId: string): Promise<StoredQr> {
+    if (await this.credentials.hasAnyQr(tx, memberId)) {
+      throw new AppError('QR_NOT_ISSUED', 409, 'This QR was blocked; staff have to reissue it.');
+    }
+    return this.createQr(tx, memberId);
+  }
+
   private async blockLocked(
     tx: Transaction,
     credential: Credential,
     reason: string,
-  ): Promise<Credential> {
+  ): Promise<Credential | null> {
     const blocked = await this.credentials.block(tx, credential.id, reason);
+    if (!blocked) {
+      return null;
+    }
     await this.audit.record(tx, {
       action: 'block',
       entity: 'credential',

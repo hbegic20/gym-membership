@@ -40,6 +40,7 @@ function setup({
   stored = null as Credential | null,
   active = null as Credential | null,
   activeQr = null as StoredQr | null,
+  hadQr = false,
 } = {}) {
   const inserted: NewQr[] = [];
   const repository = {
@@ -50,17 +51,20 @@ function setup({
     findForUpdate: vi.fn(async () => stored),
     activeOfType: vi.fn(async () => active),
     activeQr: vi.fn(async () => activeQr),
+    hasAnyQr: vi.fn(async () => hadQr || activeQr !== null),
     insertStatic: vi.fn(async () => card),
     insertQr: vi.fn(async (_tx: Transaction, values: NewQr): Promise<Credential | null> => {
       inserted.push(values);
       return qrOf(values);
     }),
-    block: vi.fn(async (_tx: Transaction, id: string, reason: string) => ({
-      ...(stored ?? active ?? card),
-      id,
-      blockedAt: BLOCKED_AT,
-      blockReason: reason,
-    })),
+    block: vi.fn(
+      async (_tx: Transaction, id: string, reason: string): Promise<Credential | null> => ({
+        ...(stored ?? active ?? card),
+        id,
+        blockedAt: BLOCKED_AT,
+        blockReason: reason,
+      }),
+    ),
     now: vi.fn(async () => NOW),
   };
   const audit = {
@@ -195,6 +199,15 @@ describe('CredentialsService', () => {
       ]);
     });
 
+    it('does not block or audit a QR that a parallel request blocked first', async () => {
+      const { service, repository, audit } = setup({ activeQr });
+      repository.block.mockResolvedValue(null);
+
+      await service.reissueQr(MEMBER_ID, { reason: 'Lost phone' });
+
+      expect(audit.record.mock.calls.map(([, entry]) => entry.action)).toEqual(['create']);
+    });
+
     it('reissuing a member with no QR only creates one', async () => {
       const { service, repository, audit } = setup();
 
@@ -283,6 +296,17 @@ describe('CredentialsService', () => {
       const mine = await service.qrSecretForMe();
 
       expect(mine.handle).toBe(stored.handle);
+      expect(repository.insertQr).not.toHaveBeenCalled();
+      expect(audit.record).not.toHaveBeenCalled();
+    });
+
+    it('does not replace a QR that staff blocked: only a reissue brings it back', async () => {
+      const { service, repository, audit } = setup({ hadQr: true });
+
+      await expect(service.qrSecretForMe()).rejects.toMatchObject({
+        code: 'QR_NOT_ISSUED',
+        status: 409,
+      });
       expect(repository.insertQr).not.toHaveBeenCalled();
       expect(audit.record).not.toHaveBeenCalled();
     });

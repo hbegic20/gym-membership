@@ -82,6 +82,7 @@ export class CredentialsController {
     'My QR secret; my first QR is created on the first call',
   )
   @ApiZodResponse(404, errorResponseSchema, 'MEMBER_NOT_FOUND')
+  @ApiZodResponse(409, errorResponseSchema, 'QR_NOT_ISSUED: my QR was blocked; staff reissue it')
   qrSecret(): Promise<MemberQrSecret> {
     return this.credentials.qrSecretForMe();
   }

@@ -316,6 +316,41 @@ describe('my QR secret', () => {
     expect(await rowsOf(member.id)).toHaveLength(1);
   });
 
+  it('does not replace a QR that staff blocked, until staff reissue it', async () => {
+    const { member, cookie } = await memberWithLogin();
+    await as(cookie).get('/me/qr-secret').expect(200);
+    const [qr] = await rowsOf(member.id);
+    await as(receptionCookie)
+      .post(`/credentials/${qr?.id}/block`, { reason: 'Shared phone' })
+      .expect(200);
+
+    const refused = await as(cookie).get('/me/qr-secret').expect(409);
+    expect(refused.body.code).toBe('QR_NOT_ISSUED');
+    expect(await rowsOf(member.id)).toHaveLength(1);
+
+    await as(receptionCookie)
+      .post(`/members/${member.id}/qr/reissue`, { reason: 'New phone' })
+      .expect(201);
+    await as(cookie).get('/me/qr-secret').expect(200);
+    expect(await rowsOf(member.id)).toHaveLength(2);
+  });
+
+  it('keeps the first block when a block and a reissue race', async () => {
+    const { member, cookie } = await memberWithLogin();
+    await as(cookie).get('/me/qr-secret').expect(200);
+    const [qr] = await rowsOf(member.id);
+
+    await Promise.all([
+      as(ownerCookie).post(`/credentials/${qr?.id}/block`, { reason: 'Shared phone' }),
+      as(receptionCookie).post(`/members/${member.id}/qr/reissue`, { reason: 'Lost phone' }),
+    ]);
+
+    const blocks = (await auditOf(qr?.id ?? '')).filter((entry) => entry.action === 'block');
+    expect(blocks).toHaveLength(1);
+    const [stored] = await rowsOf(member.id);
+    expect(stored?.blockReason).toBe((blocks[0]?.after as Credential).blockReason);
+  });
+
   it('answers MEMBER_NOT_FOUND to a member login with no member record', async () => {
     const signedIn = await signInAs(server(), inbox, gym, 'member');
 
