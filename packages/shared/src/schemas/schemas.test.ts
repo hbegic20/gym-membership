@@ -432,15 +432,15 @@ describe('credentials', () => {
 });
 
 describe('devices', () => {
-  it('trims the name and does not pair this browser unless asked', () => {
+  it('trims the name', () => {
     expect(createDeviceSchema.parse({ name: ' Front desk ', kind: 'reception_pc' })).toEqual({
       name: 'Front desk',
       kind: 'reception_pc',
-      pairThisBrowser: false,
     });
   });
 
   it.each([
+    { name: 'Front desk', kind: 'tablet', pairThisBrowser: false },
     { name: '', kind: 'tablet' },
     { name: 'x'.repeat(61), kind: 'tablet' },
     { name: 'Door', kind: 'turnstile' },
