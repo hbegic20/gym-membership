@@ -36,6 +36,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/devices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DevicesController_list"];
+        put?: never;
+        post: operations["DevicesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/{id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DevicesController_revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/devices/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DevicesController_current"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -223,6 +271,184 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    DevicesController_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Every device of the gym, active ones first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            kind: "reception_pc" | "entrance_screen" | "tablet";
+                            /** Format: date-time */
+                            lastSeenAt: string | null;
+                            /** Format: date-time */
+                            revokedAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        }[];
+                    };
+                };
+            };
+        };
+    };
+    DevicesController_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    /** @enum {string} */
+                    kind: "reception_pc" | "entrance_screen" | "tablet";
+                };
+            };
+        };
+        responses: {
+            /** @description The new device; this browser gets its gym_device cookie */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        kind: "reception_pc" | "entrance_screen" | "tablet";
+                        /** Format: date-time */
+                        lastSeenAt: string | null;
+                        /** Format: date-time */
+                        revokedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+        };
+    };
+    DevicesController_revoke: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The revoked device; revoking twice changes nothing */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        name: string;
+                        /** @enum {string} */
+                        kind: "reception_pc" | "entrance_screen" | "tablet";
+                        /** Format: date-time */
+                        lastSeenAt: string | null;
+                        /** Format: date-time */
+                        revokedAt: string | null;
+                        /** Format: date-time */
+                        createdAt: string;
+                    };
+                };
+            };
+            /** @description DEVICE_NOT_FOUND */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
+            };
+        };
+    };
+    DevicesController_current: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The calling device and its gym */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        device: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            /** @enum {string} */
+                            kind: "reception_pc" | "entrance_screen" | "tablet";
+                            /** Format: date-time */
+                            lastSeenAt: string | null;
+                            /** Format: date-time */
+                            revokedAt: string | null;
+                            /** Format: date-time */
+                            createdAt: string;
+                        };
+                        gym: {
+                            /** Format: uuid */
+                            id: string;
+                            name: string;
+                            slug: string;
+                        };
+                    };
+                };
+            };
+            /** @description DEVICE_NOT_PAIRED */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
             };
         };
     };

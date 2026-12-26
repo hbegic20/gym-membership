@@ -2,11 +2,20 @@ import { USER_ROLES, type UserRole } from '@gym/shared';
 import { Inject, Injectable, type CanActivate, type ExecutionContext } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { fromNodeHeaders } from 'better-auth/node';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
+import { APP_CONFIG, type AppConfig } from '../config/config';
 import { RequestContext } from '../context/request-context';
 import { AppError } from '../errors/app-error';
-import { ACCESS_RULE, decideAccess, type AccessRule } from './access';
+import { ACCESS_RULE, decideAccess, type AccessRule, type DeviceAccessRule } from './access';
 import { AUTH, type Auth } from './auth';
+import {
+  clearDeviceCookie,
+  hashDeviceToken,
+  isDeviceToken,
+  readDeviceToken,
+  setDeviceCookie,
+} from './device-token';
+import { PairedDevices } from './paired-devices';
 
 interface SignedInUser {
   id: string;
@@ -28,6 +37,8 @@ export class AuthGuard implements CanActivate {
     @Inject(AUTH) private readonly auth: Auth,
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(RequestContext) private readonly context: RequestContext,
+    @Inject(PairedDevices) private readonly pairedDevices: PairedDevices,
+    @Inject(APP_CONFIG) private readonly config: AppConfig,
   ) {}
 
   async canActivate(execution: ExecutionContext): Promise<boolean> {
@@ -36,6 +47,10 @@ export class AuthGuard implements CanActivate {
       execution.getClass(),
     ]);
     if (rule?.kind === 'public') {
+      return true;
+    }
+    if (rule?.kind === 'device') {
+      await this.enterAsDevice(execution, rule);
       return true;
     }
 
@@ -55,6 +70,28 @@ export class AuthGuard implements CanActivate {
           `${execution.getClass().name}.${execution.getHandler().name} declares no access rule.`,
         );
     }
+  }
+
+  private async enterAsDevice(execution: ExecutionContext, rule: DeviceAccessRule): Promise<void> {
+    const http = execution.switchToHttp();
+    const response = http.getResponse<Response>();
+    const production = this.config.nodeEnv === 'production';
+    const token = readDeviceToken(http.getRequest<Request>().headers.cookie, production);
+    const device =
+      token && isDeviceToken(token)
+        ? await this.pairedDevices.findActiveByTokenHashAcrossGyms(hashDeviceToken(token))
+        : null;
+    if (!token || !device) {
+      if (token !== null) {
+        clearDeviceCookie(response, production);
+      }
+      throw new AppError('DEVICE_NOT_PAIRED', 401, 'This device is not paired or was revoked.');
+    }
+    if (!rule.kinds.includes(device.kind)) {
+      throw new AppError('FORBIDDEN', 403, 'This kind of device may not do this.');
+    }
+    this.context.enter({ orgId: device.orgId, deviceId: device.id });
+    setDeviceCookie(response, token, production);
   }
 
   private async signedInUser(execution: ExecutionContext): Promise<SignedInUser | null> {

@@ -7,6 +7,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { AuditLog } from './audit/audit-log';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthModule, type AuthModuleOptions } from './auth/auth.module';
+import { PairedDevices } from './auth/paired-devices';
 import { APP_CONFIG, type AppConfig } from './config/config';
 import { RequestContext } from './context/request-context';
 import { QrSecretCipher } from './crypto/qr-secret-cipher';
@@ -14,6 +15,7 @@ import { DatabaseModule } from './database/database.module';
 import { ErrorFilter } from './errors/error.filter';
 import { HealthController } from './health/health.controller';
 import { loggerOptions } from './logging/logger';
+import { DevicesModule } from './modules/devices/devices.module';
 import { MeModule } from './modules/me/me.module';
 import { MembersModule } from './modules/members/members.module';
 import { PaymentsModule } from './modules/payments/payments.module';
@@ -44,6 +46,7 @@ export class AppModule {
         }),
         DatabaseModule,
         AuthModule.forRoot(authOptions),
+        DevicesModule,
         MeModule,
         MembersModule,
         PaymentsModule,
@@ -55,6 +58,7 @@ export class AppModule {
         { provide: APP_CONFIG, useValue: config },
         RequestContext,
         AuditLog,
+        PairedDevices,
         {
           provide: QrSecretCipher,
           useFactory: (appConfig: AppConfig) => new QrSecretCipher(appConfig.qrSecretKey),
