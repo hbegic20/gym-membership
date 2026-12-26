@@ -29,6 +29,846 @@
         ]
       }
     },
+    "/api/v1/members/{id}/credentials": {
+      "get": {
+        "operationId": "CredentialsController_list",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The member QR, cards and tags, active ones first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "memberId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "qr",
+                              "card",
+                              "tag"
+                            ]
+                          },
+                          "code": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "blockedAt": {
+                            "nullable": true,
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          },
+                          "blockReason": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "memberId",
+                          "type",
+                          "code",
+                          "blockedAt",
+                          "blockReason",
+                          "createdAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "MEMBER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "CREDENTIAL_NOT_FOUND",
+                        "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
+                        "CHECKIN_NOT_FOUND",
+                        "CHECKIN_NOT_OVERRIDABLE",
+                        "CHECKIN_ALREADY_OVERRIDDEN",
+                        "DEVICE_NOT_FOUND",
+                        "DEVICE_NOT_PAIRED",
+                        "SCREEN_CODE_EXPIRED",
+                        "SYNC_ITEM_TOO_OLD",
+                        "SYNC_ITEM_IN_FUTURE",
+                        "QR_NOT_ISSUED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "credentials"
+        ]
+      },
+      "post": {
+        "operationId": "CredentialsController_issue",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "card",
+                      "tag"
+                    ]
+                  },
+                  "code": {
+                    "type": "string",
+                    "minLength": 4,
+                    "maxLength": 32,
+                    "pattern": "^[0-9A-Z-]+$"
+                  }
+                },
+                "required": [
+                  "type",
+                  "code"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new card or tag",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "qr",
+                        "card",
+                        "tag"
+                      ]
+                    },
+                    "code": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "blockedAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "blockReason": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "memberId",
+                    "type",
+                    "code",
+                    "blockedAt",
+                    "blockReason",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "MEMBER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "CREDENTIAL_NOT_FOUND",
+                        "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
+                        "CHECKIN_NOT_FOUND",
+                        "CHECKIN_NOT_OVERRIDABLE",
+                        "CHECKIN_ALREADY_OVERRIDDEN",
+                        "DEVICE_NOT_FOUND",
+                        "DEVICE_NOT_PAIRED",
+                        "SCREEN_CODE_EXPIRED",
+                        "SYNC_ITEM_TOO_OLD",
+                        "SYNC_ITEM_IN_FUTURE",
+                        "QR_NOT_ISSUED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "CREDENTIAL_CODE_TAKEN or CREDENTIAL_TYPE_ACTIVE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "CREDENTIAL_NOT_FOUND",
+                        "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
+                        "CHECKIN_NOT_FOUND",
+                        "CHECKIN_NOT_OVERRIDABLE",
+                        "CHECKIN_ALREADY_OVERRIDDEN",
+                        "DEVICE_NOT_FOUND",
+                        "DEVICE_NOT_PAIRED",
+                        "SCREEN_CODE_EXPIRED",
+                        "SYNC_ITEM_TOO_OLD",
+                        "SYNC_ITEM_IN_FUTURE",
+                        "QR_NOT_ISSUED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "credentials"
+        ]
+      }
+    },
+    "/api/v1/credentials/{id}/block": {
+      "post": {
+        "operationId": "CredentialsController_block",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The blocked credential; blocking twice changes nothing",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "qr",
+                        "card",
+                        "tag"
+                      ]
+                    },
+                    "code": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "blockedAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "blockReason": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "memberId",
+                    "type",
+                    "code",
+                    "blockedAt",
+                    "blockReason",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "CREDENTIAL_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "CREDENTIAL_NOT_FOUND",
+                        "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
+                        "CHECKIN_NOT_FOUND",
+                        "CHECKIN_NOT_OVERRIDABLE",
+                        "CHECKIN_ALREADY_OVERRIDDEN",
+                        "DEVICE_NOT_FOUND",
+                        "DEVICE_NOT_PAIRED",
+                        "SCREEN_CODE_EXPIRED",
+                        "SYNC_ITEM_TOO_OLD",
+                        "SYNC_ITEM_IN_FUTURE",
+                        "QR_NOT_ISSUED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "credentials"
+        ]
+      }
+    },
+    "/api/v1/members/{id}/qr/reissue": {
+      "post": {
+        "operationId": "CredentialsController_reissueQr",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 500
+                  }
+                },
+                "required": [
+                  "reason"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The new QR; the old one is blocked with the reason",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "memberId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "qr",
+                        "card",
+                        "tag"
+                      ]
+                    },
+                    "code": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "blockedAt": {
+                      "nullable": true,
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    },
+                    "blockReason": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "memberId",
+                    "type",
+                    "code",
+                    "blockedAt",
+                    "blockReason",
+                    "createdAt"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "MEMBER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "CREDENTIAL_NOT_FOUND",
+                        "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
+                        "CHECKIN_NOT_FOUND",
+                        "CHECKIN_NOT_OVERRIDABLE",
+                        "CHECKIN_ALREADY_OVERRIDDEN",
+                        "DEVICE_NOT_FOUND",
+                        "DEVICE_NOT_PAIRED",
+                        "SCREEN_CODE_EXPIRED",
+                        "SYNC_ITEM_TOO_OLD",
+                        "SYNC_ITEM_IN_FUTURE",
+                        "QR_NOT_ISSUED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "credentials"
+        ]
+      }
+    },
+    "/api/v1/me/qr-secret": {
+      "get": {
+        "operationId": "CredentialsController_qrSecret",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "My QR secret; my first QR is created on the first call",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "handle": {
+                      "type": "string",
+                      "pattern": "^\\d{11}$"
+                    },
+                    "secret": {
+                      "type": "string",
+                      "pattern": "^[A-Z2-7]+=*$"
+                    },
+                    "digits": {
+                      "type": "number",
+                      "enum": [
+                        8
+                      ]
+                    },
+                    "period": {
+                      "type": "number",
+                      "enum": [
+                        30
+                      ]
+                    },
+                    "serverTime": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                    }
+                  },
+                  "required": [
+                    "handle",
+                    "secret",
+                    "digits",
+                    "period",
+                    "serverTime"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "MEMBER_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "CREDENTIAL_NOT_FOUND",
+                        "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
+                        "CHECKIN_NOT_FOUND",
+                        "CHECKIN_NOT_OVERRIDABLE",
+                        "CHECKIN_ALREADY_OVERRIDDEN",
+                        "DEVICE_NOT_FOUND",
+                        "DEVICE_NOT_PAIRED",
+                        "SCREEN_CODE_EXPIRED",
+                        "SYNC_ITEM_TOO_OLD",
+                        "SYNC_ITEM_IN_FUTURE",
+                        "QR_NOT_ISSUED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "credentials"
+        ]
+      }
+    },
     "/api/v1/devices": {
       "get": {
         "operationId": "DevicesController_list",
@@ -298,6 +1138,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -457,6 +1298,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -862,6 +1704,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -1115,6 +1958,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -1288,6 +2132,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -1502,6 +2347,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -1823,6 +2669,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -1885,6 +2732,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -2199,6 +3047,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -2261,6 +3110,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -2323,6 +3173,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -2385,6 +3236,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -2652,6 +3504,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -2795,6 +3648,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -2959,6 +3813,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
@@ -3183,6 +4038,7 @@
                         "PLAN_ARCHIVED",
                         "CREDENTIAL_NOT_FOUND",
                         "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
                         "CHECKIN_NOT_FOUND",
                         "CHECKIN_NOT_OVERRIDABLE",
                         "CHECKIN_ALREADY_OVERRIDDEN",
