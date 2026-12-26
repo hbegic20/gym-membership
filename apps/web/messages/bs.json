@@ -182,7 +182,7 @@
     "SCREEN_CODE_EXPIRED": "Ovaj kod je istekao. Skeniraj novi kod s ekrana na ulazu.",
     "SYNC_ITEM_TOO_OLD": "Ovaj ulaz je predugo čekao bez interneta pa nije prenesen. Po potrebi se može unijeti ručno.",
     "SYNC_ITEM_IN_FUTURE": "Vrijeme ovog ulaza je u budućnosti. Treba provjeriti sat na uređaju pa pokušati ponovo.",
-    "QR_NOT_ISSUED": "Još nemaš QR kod. Zamoli recepciju da ti ga izda.",
+    "QR_NOT_ISSUED": "Nemaš aktivan QR kod. Zamoli recepciju da ti izda novi.",
     "IDEMPOTENCY_KEY_REUSED": "Ovo je već poslano s drugim podacima. Osvježi stranicu i pokušaj ponovo.",
     "PAYLOAD_TOO_LARGE": "Previše podataka odjednom.",
     "RATE_LIMITED": "Previše zahtjeva. Pričekaj trenutak pa pokušaj ponovo.",
