@@ -1,9 +1,10 @@
 import { auditLog, type Transaction } from '@gym/db';
-import type { Me, Member, Membership, Payment, Plan } from '@gym/shared';
+import type { Device, Me, Member, Membership, Payment, Plan } from '@gym/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { RequestContext } from '../context/request-context';
 
 interface AuditSnapshots {
+  device: Device;
   member: Member;
   membership: Membership;
   payment: Payment;
@@ -13,7 +14,7 @@ interface AuditSnapshots {
 
 export type AuditEntity = keyof AuditSnapshots;
 
-export type AuditAction = 'create' | 'update' | 'archive' | 'restore' | 'storno' | 'cancel';
+export type AuditAction = 'create' | 'update' | 'archive' | 'restore' | 'storno' | 'cancel' | 'revoke';
 
 export interface AuditEntry<Entity extends AuditEntity> {
   action: AuditAction;
@@ -31,13 +32,17 @@ export class AuditLog {
     tx: Transaction,
     entry: AuditEntry<Entity>,
   ): Promise<void> {
-    const actorId = this.context.userId;
-    if (!actorId) {
-      throw new Error('An audited change needs a signed-in user in the request context.');
+    const actorId = this.context.userId ?? null;
+    const actorDeviceId = this.context.deviceId ?? null;
+    if (!actorId && !actorDeviceId) {
+      throw new Error(
+        'An audited change needs a signed-in user or a paired device in the request context.',
+      );
     }
     await tx.insert(auditLog).values({
       orgId: this.context.orgId,
       actorId,
+      actorDeviceId,
       action: entry.action,
       entity: entry.entity,
       entityId: entry.entityId,

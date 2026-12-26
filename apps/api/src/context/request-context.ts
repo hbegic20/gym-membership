@@ -6,12 +6,14 @@ export interface RequestScope {
   orgId: string;
   userId?: string;
   role?: UserRole;
+  deviceId?: string;
 }
 
 interface ContextStore extends ClsStore {
   orgId?: string;
   userId?: string;
   role?: UserRole;
+  deviceId?: string;
 }
 
 @Injectable()
@@ -34,6 +36,10 @@ export class RequestContext {
     return this.cls.isActive() ? this.cls.get('role') : undefined;
   }
 
+  get deviceId(): string | undefined {
+    return this.cls.isActive() ? this.cls.get('deviceId') : undefined;
+  }
+
   get requestId(): string | undefined {
     return this.cls.isActive() ? this.cls.getId() : undefined;
   }
@@ -41,7 +47,7 @@ export class RequestContext {
   enter(scope: RequestScope): void {
     if (this.cls.get('orgId')) {
       throw new Error(
-        'The request context was already entered; a request belongs to one gym and one user.',
+        'The request context was already entered; a request belongs to one gym and one actor.',
       );
     }
     this.cls.set('orgId', scope.orgId);
@@ -50,6 +56,9 @@ export class RequestContext {
     }
     if (scope.role) {
       this.cls.set('role', scope.role);
+    }
+    if (scope.deviceId) {
+      this.cls.set('deviceId', scope.deviceId);
     }
   }
 }

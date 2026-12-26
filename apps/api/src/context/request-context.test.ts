@@ -27,6 +27,18 @@ describe('RequestContext', () => {
     });
   });
 
+  it('returns the gym and device a device token entered, with no user', async () => {
+    await cls.run(async () => {
+      context.enter({ orgId: GYM_A, deviceId: 'device-1' });
+
+      expect([context.orgId, context.deviceId, context.userId]).toEqual([
+        GYM_A,
+        'device-1',
+        undefined,
+      ]);
+    });
+  });
+
   it('keeps two concurrent requests apart', async () => {
     const seen = await Promise.all(
       [GYM_A, GYM_B].map((orgId) =>
