@@ -5,8 +5,10 @@ import { fromNodeHeaders } from 'better-auth/node';
 import type { Request } from 'express';
 import { RequestContext } from '../context/request-context';
 import { AppError } from '../errors/app-error';
-import { ACCESS_RULE, decideAccess, type AccessRule } from './access';
+import { ACCESS_RULE, decideAccess, type AccessRule, type DeviceAccessRule } from './access';
 import { AUTH, type Auth } from './auth';
+import { DEVICE_COOKIE, hashDeviceToken, isDeviceToken, readCookie } from './device-token';
+import { PairedDevices } from './paired-devices';
 
 interface SignedInUser {
   id: string;
@@ -28,6 +30,7 @@ export class AuthGuard implements CanActivate {
     @Inject(AUTH) private readonly auth: Auth,
     @Inject(Reflector) private readonly reflector: Reflector,
     @Inject(RequestContext) private readonly context: RequestContext,
+    @Inject(PairedDevices) private readonly pairedDevices: PairedDevices,
   ) {}
 
   async canActivate(execution: ExecutionContext): Promise<boolean> {
@@ -36,6 +39,10 @@ export class AuthGuard implements CanActivate {
       execution.getClass(),
     ]);
     if (rule?.kind === 'public') {
+      return true;
+    }
+    if (rule?.kind === 'device') {
+      await this.enterAsDevice(execution, rule);
       return true;
     }
 
@@ -55,6 +62,22 @@ export class AuthGuard implements CanActivate {
           `${execution.getClass().name}.${execution.getHandler().name} declares no access rule.`,
         );
     }
+  }
+
+  private async enterAsDevice(execution: ExecutionContext, rule: DeviceAccessRule): Promise<void> {
+    const request = execution.switchToHttp().getRequest<Request>();
+    const token = readCookie(request.headers.cookie, DEVICE_COOKIE);
+    const device =
+      token && isDeviceToken(token)
+        ? await this.pairedDevices.findActiveByTokenHashAcrossGyms(hashDeviceToken(token))
+        : null;
+    if (!device) {
+      throw new AppError('DEVICE_NOT_PAIRED', 401, 'This device is not paired or was revoked.');
+    }
+    if (!rule.kinds.includes(device.kind)) {
+      throw new AppError('FORBIDDEN', 403, 'This kind of device may not do this.');
+    }
+    this.context.enter({ orgId: device.orgId, deviceId: device.id });
   }
 
   private async signedInUser(execution: ExecutionContext): Promise<SignedInUser | null> {

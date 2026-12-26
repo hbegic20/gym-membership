@@ -7,6 +7,7 @@ import { LoggerModule } from 'nestjs-pino';
 import { AuditLog } from './audit/audit-log';
 import { AuthGuard } from './auth/auth.guard';
 import { AuthModule, type AuthModuleOptions } from './auth/auth.module';
+import { PairedDevices } from './auth/paired-devices';
 import { APP_CONFIG, type AppConfig } from './config/config';
 import { RequestContext } from './context/request-context';
 import { QrSecretCipher } from './crypto/qr-secret-cipher';
@@ -55,6 +56,7 @@ export class AppModule {
         { provide: APP_CONFIG, useValue: config },
         RequestContext,
         AuditLog,
+        PairedDevices,
         {
           provide: QrSecretCipher,
           useFactory: (appConfig: AppConfig) => new QrSecretCipher(appConfig.qrSecretKey),

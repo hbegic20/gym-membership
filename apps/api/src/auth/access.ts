@@ -1,13 +1,26 @@
-import { STAFF_ROLES, type StaffRole, type UserRole } from '@gym/shared';
+import {
+  DEVICE_KINDS,
+  STAFF_ROLES,
+  type DeviceKind,
+  type StaffRole,
+  type UserRole,
+} from '@gym/shared';
 import { SetMetadata } from '@nestjs/common';
 
 export const ACCESS_RULE = 'gym:access-rule';
 
-export type AccessRule =
+export type UserAccessRule =
   | { kind: 'public' }
   | { kind: 'signed-in' }
   | { kind: 'staff'; roles: readonly StaffRole[] }
   | { kind: 'member' };
+
+export interface DeviceAccessRule {
+  kind: 'device';
+  kinds: readonly DeviceKind[];
+}
+
+export type AccessRule = UserAccessRule | DeviceAccessRule;
 
 export type AccessDecision = 'allow' | 'unauthenticated' | 'forbidden' | 'undeclared';
 
@@ -23,7 +36,16 @@ export const AnyStaff = () =>
 
 export const MemberOnly = () => SetMetadata(ACCESS_RULE, { kind: 'member' } satisfies AccessRule);
 
-export function decideAccess(rule: AccessRule | undefined, role: UserRole | null): AccessDecision {
+export const DeviceToken = (...kinds: DeviceKind[]) =>
+  SetMetadata(ACCESS_RULE, {
+    kind: 'device',
+    kinds: kinds.length > 0 ? kinds : DEVICE_KINDS,
+  } satisfies AccessRule);
+
+export function decideAccess(
+  rule: UserAccessRule | undefined,
+  role: UserRole | null,
+): AccessDecision {
   if (!rule) {
     return 'undeclared';
   }
