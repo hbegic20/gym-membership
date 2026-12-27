@@ -29,6 +29,451 @@
         ]
       }
     },
+    "/api/v1/checkins/scan": {
+      "post": {
+        "operationId": "CheckinsController_scan",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "idempotencyKey": {
+                    "type": "string",
+                    "minLength": 8,
+                    "maxLength": 128
+                  }
+                },
+                "required": [
+                  "code",
+                  "idempotencyKey"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Who may enter; an unknown code is denied with no member and nothing stored",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "decision": {
+                      "type": "object",
+                      "properties": {
+                        "result": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "warn",
+                            "denied",
+                            "repeat"
+                          ]
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "expiring_soon",
+                            "in_grace_period",
+                            "few_visits_left",
+                            "member_pending",
+                            "membership_frozen",
+                            "membership_expired",
+                            "no_visits_left",
+                            "code_blocked",
+                            "code_expired",
+                            "staff_override"
+                          ]
+                        },
+                        "daysLeft": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "daysOverdue": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "graceDaysLeft": {
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "frozenUntil": {
+                          "type": "string"
+                        },
+                        "endsOn": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "result",
+                        "reason"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "checkin": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "deviceId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "staffId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "qr",
+                            "card",
+                            "tag",
+                            "screen",
+                            "manual"
+                          ]
+                        },
+                        "result": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "warn",
+                            "denied"
+                          ]
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "expiring_soon",
+                            "in_grace_period",
+                            "few_visits_left",
+                            "member_pending",
+                            "membership_frozen",
+                            "membership_expired",
+                            "no_visits_left",
+                            "code_blocked",
+                            "code_expired",
+                            "staff_override"
+                          ]
+                        },
+                        "visitsLeftAfter": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "overrideOf": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "offline": {
+                          "type": "boolean"
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "memberId",
+                        "deviceId",
+                        "staffId",
+                        "method",
+                        "result",
+                        "reason",
+                        "visitsLeftAfter",
+                        "overrideOf",
+                        "offline",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "repeatOf": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "memberId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "deviceId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "staffId": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "method": {
+                          "type": "string",
+                          "enum": [
+                            "qr",
+                            "card",
+                            "tag",
+                            "screen",
+                            "manual"
+                          ]
+                        },
+                        "result": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "warn",
+                            "denied"
+                          ]
+                        },
+                        "reason": {
+                          "nullable": true,
+                          "type": "string",
+                          "enum": [
+                            "active",
+                            "expiring_soon",
+                            "in_grace_period",
+                            "few_visits_left",
+                            "member_pending",
+                            "membership_frozen",
+                            "membership_expired",
+                            "no_visits_left",
+                            "code_blocked",
+                            "code_expired",
+                            "staff_override"
+                          ]
+                        },
+                        "visitsLeftAfter": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        },
+                        "overrideOf": {
+                          "nullable": true,
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "offline": {
+                          "type": "boolean"
+                        },
+                        "at": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "memberId",
+                        "deviceId",
+                        "staffId",
+                        "method",
+                        "result",
+                        "reason",
+                        "visitsLeftAfter",
+                        "overrideOf",
+                        "offline",
+                        "at"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "member": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "format": "uuid",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                        },
+                        "memberNumber": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 9007199254740991
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "photoUrl": {
+                          "nullable": true,
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "pending",
+                            "active",
+                            "expiring",
+                            "unpaid",
+                            "frozen"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "memberNumber",
+                        "name",
+                        "photoUrl",
+                        "status"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "membership": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "planName": {
+                          "type": "string"
+                        },
+                        "planType": {
+                          "type": "string",
+                          "enum": [
+                            "days",
+                            "visits"
+                          ]
+                        },
+                        "endsOn": {
+                          "type": "string"
+                        },
+                        "visitsLeft": {
+                          "nullable": true,
+                          "type": "integer",
+                          "minimum": 0,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "required": [
+                        "planName",
+                        "planType",
+                        "endsOn",
+                        "visitsLeft"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": [
+                    "decision",
+                    "checkin",
+                    "repeatOf",
+                    "member",
+                    "membership"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "IDEMPOTENCY_KEY_REUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "CREDENTIAL_NOT_FOUND",
+                        "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
+                        "CHECKIN_NOT_FOUND",
+                        "CHECKIN_NOT_OVERRIDABLE",
+                        "CHECKIN_ALREADY_OVERRIDDEN",
+                        "DEVICE_NOT_FOUND",
+                        "DEVICE_NOT_PAIRED",
+                        "SCREEN_CODE_EXPIRED",
+                        "SYNC_ITEM_TOO_OLD",
+                        "SYNC_ITEM_IN_FUTURE",
+                        "QR_NOT_ISSUED",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "checkins"
+        ]
+      }
+    },
     "/api/v1/members/{id}/credentials": {
       "get": {
         "operationId": "CredentialsController_list",

@@ -1,9 +1,19 @@
 import { auditLog, type Transaction } from '@gym/db';
-import type { Credential, Device, Me, Member, Membership, Payment, Plan } from '@gym/shared';
+import type {
+  Checkin,
+  Credential,
+  Device,
+  Me,
+  Member,
+  Membership,
+  Payment,
+  Plan,
+} from '@gym/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { RequestContext } from '../context/request-context';
 
 interface AuditSnapshots {
+  checkin: Checkin;
   credential: Credential;
   device: Device;
   member: Member;
