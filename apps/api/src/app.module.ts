@@ -15,6 +15,7 @@ import { DatabaseModule } from './database/database.module';
 import { ErrorFilter } from './errors/error.filter';
 import { HealthController } from './health/health.controller';
 import { loggerOptions } from './logging/logger';
+import { CredentialsModule } from './modules/credentials/credentials.module';
 import { DevicesModule } from './modules/devices/devices.module';
 import { MeModule } from './modules/me/me.module';
 import { MembersModule } from './modules/members/members.module';
@@ -46,6 +47,7 @@ export class AppModule {
         }),
         DatabaseModule,
         AuthModule.forRoot(authOptions),
+        CredentialsModule,
         DevicesModule,
         MeModule,
         MembersModule,

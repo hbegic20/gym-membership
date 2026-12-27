@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { CREDENTIAL_TYPES, LIMITS } from '../domain';
+import { parseScanCode } from '../scan-code';
 import { idSchema, instantSchema } from './primitives';
 
 export const credentialTypeSchema = z.enum(CREDENTIAL_TYPES);
@@ -10,7 +11,10 @@ export const staticCodeSchema = z
   .toUpperCase()
   .min(LIMITS.staticCodeMin)
   .max(LIMITS.staticCodeMax)
-  .regex(/^[0-9A-Z-]+$/, { message: 'Expected digits, letters A-Z or -' });
+  .regex(/^[0-9A-Z-]+$/, { message: 'Expected digits, letters A-Z or -' })
+  .refine((code) => parseScanCode(code).kind === 'static', {
+    message: 'A scanner would read Q followed by digits as a QR code',
+  });
 
 export const credentialSchema = z.object({
   id: idSchema,

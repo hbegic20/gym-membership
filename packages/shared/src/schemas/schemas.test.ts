@@ -394,7 +394,6 @@ describe('credentials', () => {
   it.each([
     ['  ab12-cd ', 'AB12-CD'],
     ['0004512345', '0004512345'],
-    ['Q12345678901', 'Q12345678901'],
   ])('reads the static code "%s" as %s', (value, code) => {
     expect(staticCodeSchema.parse(value)).toBe(code);
   });
@@ -405,6 +404,17 @@ describe('credentials', () => {
       expect(staticCodeSchema.safeParse(value).success).toBe(false);
     },
   );
+
+  it.each(['Q1234', 'q12345678901', 'Q12345678901', 'Q1234567890112345678'])(
+    'rejects "%s", which a scanner would read as a QR code',
+    (value) => {
+      expect(staticCodeSchema.safeParse(value).success).toBe(false);
+    },
+  );
+
+  it.each(['Q-1234', 'QA12', '1234Q', 'TAG-Q123'])('accepts "%s", which is no QR code', (value) => {
+    expect(staticCodeSchema.safeParse(value).success).toBe(true);
+  });
 
   it('accepts codes of exactly the minimum and maximum length', () => {
     expect(staticCodeSchema.safeParse('A'.repeat(4)).success).toBe(true);

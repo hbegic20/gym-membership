@@ -13,6 +13,7 @@ const PUBLIC_CONSTRAINT_FIELDS: Record<string, string> = {
   plans_length_positive: 'length',
   payments_storno_reason_length: 'reason',
   plans_org_id_active_name_unique: 'name',
+  credentials_org_id_code_unique: 'code',
 };
 
 const CONSTRAINT_ERRORS: Record<string, { code: ErrorCode; status: number; message: string }> = {
@@ -25,6 +26,16 @@ const CONSTRAINT_ERRORS: Record<string, { code: ErrorCode; status: number; messa
     code: 'PAYMENT_ALREADY_STORNOED',
     status: 409,
     message: 'This payment already has a storno.',
+  },
+  credentials_org_id_code_unique: {
+    code: 'CREDENTIAL_CODE_TAKEN',
+    status: 409,
+    message: 'This code was already used in this gym.',
+  },
+  credentials_one_active_per_type: {
+    code: 'CREDENTIAL_TYPE_ACTIVE',
+    status: 409,
+    message: 'The member already has an active credential of this type.',
   },
   payments_org_id_idempotency_key_unique: {
     code: 'IDEMPOTENCY_KEY_REUSED',
@@ -46,6 +57,10 @@ function postgresErrorOf(error: unknown): PostgresError | null {
     current = candidate.cause;
   }
   return null;
+}
+
+export function violatesConstraint(error: unknown, constraint: string): boolean {
+  return postgresErrorOf(error)?.constraint === constraint;
 }
 
 export function fromDatabaseError(error: unknown): AppError | null {
