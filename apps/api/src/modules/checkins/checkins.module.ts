@@ -4,6 +4,7 @@ import { CheckinsController } from './checkins.controller';
 import { CheckinsRepository } from './checkins.repository';
 import { CheckinService } from './checkins.service';
 import { ScanService } from './scan.service';
+import { UnknownCodeLimit } from './unknown-code-limit';
 
 @Module({
   imports: [MembersModule],
@@ -11,6 +12,7 @@ import { ScanService } from './scan.service';
   providers: [
     ScanService,
     CheckinsRepository,
+    UnknownCodeLimit,
     { provide: CheckinService, useValue: new CheckinService() },
   ],
 })

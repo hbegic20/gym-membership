@@ -3,6 +3,7 @@ import {
   auditLog,
   checkins,
   createDatabase,
+  credentials,
   membershipHistory,
   members,
   memberships,
@@ -422,6 +423,73 @@ describe('repeats and retries', () => {
   });
 });
 
+describe('blocking while a scan waits', () => {
+  it('denies a card that was blocked while the scan waited for the member lock', async () => {
+    const { member, card } = await memberWithCard(tenVisits);
+    let release: () => void = () => undefined;
+    const holding = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    let locked: () => void = () => undefined;
+    const lockTaken = new Promise<void>((resolve) => {
+      locked = resolve;
+    });
+    const blocking = owner.db.transaction(async (tx) => {
+      await tx.select().from(members).where(eq(members.id, member.id)).for('update');
+      locked();
+      await holding;
+      const [staff] = await tx
+        .execute<{ id: string }>(
+          sql`select id from users where org_id = ${gym.id} and role = 'reception' limit 1`,
+        )
+        .then((result) => result.rows);
+      await tx
+        .update(credentials)
+        .set({ blockedAt: sql`now()`, blockedBy: staff?.id, blockReason: 'Lost card' })
+        .where(eq(credentials.memberId, member.id));
+    });
+    await lockTaken;
+
+    const scanning = scanned(desk, card);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    release();
+    await blocking;
+    const entry = await scanning;
+
+    expect(entry.decision).toEqual({ result: 'denied', reason: 'code_blocked' });
+    expect((await packsOf(member.id))[0]?.visitsLeft).toBe(10);
+  });
+
+  it('answers QR_UNREADABLE for a QR whose secret cannot be decrypted, and stores nothing', async () => {
+    const member = await createMember();
+    await pay(member, monthly);
+    const qrCode = await qrOf(member);
+    await owner.db
+      .update(credentials)
+      .set({ qrSecret: 'v2.AAAAAAAAAAAAAAAA.AAAA.AAAAAAAAAAAAAAAAAAAAAA' })
+      .where(eq(credentials.memberId, member.id));
+
+    const response = await scan(desk, await qrCode()).expect(409);
+
+    expect(response.body.code).toBe('QR_UNREADABLE');
+    expect(await checkinsOf(member.id)).toHaveLength(0);
+  });
+});
+
+describe('guessing codes', () => {
+  it('stops a device after 20 unknown codes in 10 minutes, also for real cards', async () => {
+    const guesser = await pairDevice(ownerCookie, 'tablet');
+    const { card } = await memberWithCard();
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await scanned(guesser, `GUESS-${attempt.toString().padStart(4, '0')}`);
+    }
+
+    expect((await scan(guesser, 'GUESS-9999').expect(429)).body.code).toBe('RATE_LIMITED');
+    await scan(guesser, card).expect(429);
+    await scan(desk, card).expect(200);
+  });
+});
+
 describe('who may scan', () => {
   it('refuses an entrance screen', async () => {
     const { card } = await memberWithCard();
@@ -459,6 +527,25 @@ describe('org isolation', () => {
       .from(checkins)
       .where(eq(checkins.orgId, otherGym.id));
     expect(theirs[0]?.count).toBe(0);
+  });
+
+  it('lets two gyms use the same idempotency key', async () => {
+    const here = await memberWithCard();
+    const theirs = await createMember(otherOwnerCookie);
+    await pay(
+      theirs,
+      await createPlan(otherOwnerCookie, { priceFeninga: 5000, type: 'days', length: 30 }),
+      otherOwnerCookie,
+    );
+    const theirCard = await issueCard(theirs, otherOwnerCookie);
+    const idempotencyKey = key();
+
+    const first = await scanned(desk, here.card, idempotencyKey);
+    const second = await scanned(otherDesk, theirCard, idempotencyKey);
+
+    expect(first.checkin?.id).not.toBe(second.checkin?.id);
+    expect(await checkinsOf(here.member.id)).toHaveLength(1);
+    expect(await checkinsOf(theirs.id)).toHaveLength(1);
   });
 
   it('keeps the same card code in two gyms apart', async () => {

@@ -12,7 +12,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { AuditLog } from '../../audit/audit-log';
 import { RequestContext } from '../../context/request-context';
-import { QrSecretCipher } from '../../crypto/qr-secret-cipher';
+import { QrSecretCipher, UnreadableQrSecretError } from '../../crypto/qr-secret-cipher';
 import { DATABASE } from '../../database/database.module';
 import { AppError } from '../../errors/app-error';
 import { MembersRepository } from '../members/members.repository';
@@ -24,6 +24,7 @@ import {
 } from './checkins.repository';
 import { CheckinService, type EntryEvaluation } from './checkins.service';
 import { checkCode, type ScannedCode } from './code-check';
+import { UnknownCodeLimit } from './unknown-code-limit';
 
 const UNKNOWN_CODE: EntryResult = {
   decision: { result: 'denied', reason: null },
@@ -47,21 +48,30 @@ export class ScanService {
     @Inject(QrSecretCipher) private readonly cipher: QrSecretCipher,
     @Inject(AuditLog) private readonly audit: AuditLog,
     @Inject(RequestContext) private readonly context: RequestContext,
+    @Inject(UnknownCodeLimit) private readonly unknownCodes: UnknownCodeLimit,
   ) {}
 
   async scan(input: ScanCheckinInput): Promise<EntryResult> {
+    const deviceId = this.deviceId();
+    if (!this.unknownCodes.mayScan(deviceId)) {
+      throw new AppError('RATE_LIMITED', 429, 'Too many unknown codes from this device.');
+    }
     const scanned = parseScanCode(input.code);
     if (scanned.kind === 'invalid') {
-      return UNKNOWN_CODE;
+      return this.unknownCode(deviceId);
     }
     return this.db.transaction(async (tx) => {
-      const credential = await this.checkins.findCredential(tx, scanned);
-      if (!credential) {
-        return UNKNOWN_CODE;
+      const found = await this.checkins.findCredential(tx, scanned);
+      if (!found) {
+        return this.unknownCode(deviceId);
       }
-      const member = await this.members.findForUpdate(tx, credential.memberId);
+      const member = await this.members.findForUpdate(tx, found.memberId);
       if (!member) {
-        throw new Error(`Credential ${credential.id} points at a member that does not exist.`);
+        throw new Error(`Credential ${found.id} points at a member that does not exist.`);
+      }
+      const credential = await this.checkins.credentialById(tx, found.id);
+      if (!credential || credential.memberId !== member.id) {
+        throw new Error(`Credential ${found.id} changed member while it was being scanned.`);
       }
       const earlier = await this.checkins.findByIdempotencyKey(tx, input.idempotencyKey);
       if (earlier) {
@@ -173,7 +183,11 @@ export class ScanService {
     credential: ScannedCredentialRow,
     member: Member,
   ): Promise<EntryResult> {
-    if (earlier.memberId !== member.id || earlier.credentialId !== credential.id) {
+    if (
+      earlier.memberId !== member.id ||
+      earlier.credentialId !== credential.id ||
+      earlier.deviceId !== this.context.deviceId
+    ) {
       throw new AppError(
         'IDEMPOTENCY_KEY_REUSED',
         409,
@@ -211,13 +225,33 @@ export class ScanService {
     return updated;
   }
 
+  private unknownCode(deviceId: string): EntryResult {
+    this.unknownCodes.recordUnknown(deviceId);
+    return UNKNOWN_CODE;
+  }
+
   private qrSecretOf(credential: ScannedCredentialRow): Uint8Array {
-    if (!credential.qrSecret) {
-      throw new Error(`QR credential ${credential.id} has no secret.`);
+    try {
+      if (!credential.qrSecret) {
+        throw new UnreadableQrSecretError(credential.id);
+      }
+      return this.cipher.decrypt(credential.qrSecret, {
+        orgId: this.context.orgId,
+        credentialId: credential.id,
+      });
+    } catch (error) {
+      if (error instanceof UnreadableQrSecretError) {
+        throw new AppError('QR_UNREADABLE', 409, 'This QR cannot be read; reissue it at the desk.');
+      }
+      throw error;
     }
-    return this.cipher.decrypt(credential.qrSecret, {
-      orgId: this.context.orgId,
-      credentialId: credential.id,
-    });
+  }
+
+  private deviceId(): string {
+    const deviceId = this.context.deviceId;
+    if (!deviceId) {
+      throw new Error('A scan needs a paired device in the request context.');
+    }
+    return deviceId;
   }
 }

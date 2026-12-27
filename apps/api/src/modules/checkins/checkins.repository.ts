@@ -108,18 +108,11 @@ export class CheckinsRepository {
       scanned.kind === 'qr'
         ? and(eq(credentials.type, 'qr'), eq(credentials.qrHandle, scanned.handle))
         : and(ne(credentials.type, 'qr'), eq(credentials.code, scanned.code));
-    const [row] = await tx
-      .select({
-        id: credentials.id,
-        memberId: credentials.memberId,
-        type: credentials.type,
-        blocked: sql<boolean>`${credentials.blockedAt} is not null`,
-        qrSecret: credentials.qrSecret,
-      })
-      .from(credentials)
-      .where(and(eq(credentials.orgId, this.context.orgId), match))
-      .limit(1);
-    return row ?? null;
+    return this.credentialWhere(tx, match);
+  }
+
+  async credentialById(tx: Transaction, id: string): Promise<ScannedCredentialRow | null> {
+    return this.credentialWhere(tx, eq(credentials.id, id));
   }
 
   async findByIdempotencyKey(tx: Transaction, key: string): Promise<StoredCheckin | null> {
@@ -270,6 +263,24 @@ export class CheckinsRepository {
         ),
       )
       .orderBy(desc(memberships.startsOn), desc(memberships.id))
+      .limit(1);
+    return row ?? null;
+  }
+
+  private async credentialWhere(
+    tx: Transaction,
+    match: SQL | undefined,
+  ): Promise<ScannedCredentialRow | null> {
+    const [row] = await tx
+      .select({
+        id: credentials.id,
+        memberId: credentials.memberId,
+        type: credentials.type,
+        blocked: sql<boolean>`${credentials.blockedAt} is not null`,
+        qrSecret: credentials.qrSecret,
+      })
+      .from(credentials)
+      .where(and(eq(credentials.orgId, this.context.orgId), match))
       .limit(1);
     return row ?? null;
   }

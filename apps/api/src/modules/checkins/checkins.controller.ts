@@ -25,7 +25,8 @@ export class CheckinsController {
     entryResultSchema,
     'Who may enter; an unknown code is denied with no member and nothing stored',
   )
-  @ApiZodResponse(409, errorResponseSchema, 'IDEMPOTENCY_KEY_REUSED')
+  @ApiZodResponse(409, errorResponseSchema, 'IDEMPOTENCY_KEY_REUSED or QR_UNREADABLE')
+  @ApiZodResponse(429, errorResponseSchema, 'RATE_LIMITED: too many unknown codes from this device')
   scan(@Body(zodPipe(scanCheckinSchema)) input: ScanCheckinInput): Promise<EntryResult> {
     return this.scans.scan(input);
   }

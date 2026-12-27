@@ -9,6 +9,7 @@ import type { MembersRepository } from '../members/members.repository';
 import type { CheckinsRepository, NewCheckin, ScannedCredentialRow } from './checkins.repository';
 import { CheckinService, type EntryMembershipFacts } from './checkins.service';
 import { ScanService } from './scan.service';
+import { UnknownCodeLimit } from './unknown-code-limit';
 
 const tx = {} as Transaction;
 const GYM_ID = '019b1a2c-3d4e-7f00-8a00-00000000000a';
@@ -90,11 +91,13 @@ function setup({
   memberships = [pack()],
   earlier = null as (Checkin & { credentialId: string | null }) | null,
   nearest = null as Checkin | null,
+  current = undefined as ScannedCredentialRow | null | undefined,
 } = {}) {
   const writes: string[] = [];
   const stored = new Map(memberships.map((facts) => [facts.id, storedMembership(facts)]));
   const repository = {
     findCredential: vi.fn(async () => credential),
+    credentialById: vi.fn(async () => (current === undefined ? credential : current)),
     findByIdempotencyKey: vi.fn(async () => earlier),
     clock: vi.fn(async () => ({ now: NOW, today: TODAY, graceDays: 3 })),
     nearestAdmitted: vi.fn(async () => nearest),
@@ -145,6 +148,7 @@ function setup({
   const db = { transaction: vi.fn(async (work: (tx: Transaction) => unknown) => work(tx)) };
   const cipher = new QrSecretCipher(createSecretKey(Buffer.alloc(32, 7)));
   const context = { orgId: GYM_ID, deviceId: DEVICE_ID } as RequestContext;
+  const limit = new UnknownCodeLimit();
   const service = new ScanService(
     db as unknown as Database,
     repository as unknown as CheckinsRepository,
@@ -153,8 +157,9 @@ function setup({
     cipher,
     audit as unknown as AuditLog,
     context,
+    limit,
   );
-  return { service, repository, members, audit, writes };
+  return { service, repository, members, audit, writes, limit };
 }
 
 describe('ScanService', () => {
@@ -339,5 +344,66 @@ describe('ScanService', () => {
       status: 409,
     });
     expect(writes).toEqual([]);
+  });
+
+  it('uses the credential as it is after the member lock, so a block that just committed wins', async () => {
+    const { service, repository, writes } = setup({ current: { ...card, blocked: true } });
+
+    const result = await service.scan({ code: 'CARD-001', idempotencyKey: KEY });
+
+    expect(repository.credentialById).toHaveBeenCalledWith(tx, CARD_ID);
+    expect(result.decision).toEqual({ result: 'denied', reason: 'code_blocked' });
+    expect(repository.useVisit).not.toHaveBeenCalled();
+    expect(writes).toEqual(['checkin', 'audit create checkin']);
+  });
+
+  it('answers QR_UNREADABLE when a QR secret cannot be decrypted, and stores nothing', async () => {
+    const broken: ScannedCredentialRow = {
+      ...card,
+      type: 'qr',
+      qrSecret: 'v1.AAAAAAAAAAAAAAAA.AAAA.AAAAAAAAAAAAAAAAAAAAAA',
+    };
+    const { service, writes } = setup({ credential: broken });
+
+    await expect(
+      service.scan({ code: 'Q0000000004212345678', idempotencyKey: KEY }),
+    ).rejects.toMatchObject({ code: 'QR_UNREADABLE', status: 409 });
+    expect(writes).toEqual([]);
+  });
+
+  it('refuses a retried idempotency key from another device', async () => {
+    const first = {
+      ...checkinOf({
+        memberId: MEMBER_ID,
+        membershipId: PACK_ID,
+        credentialId: CARD_ID,
+        method: 'card',
+        result: 'ok',
+        reason: 'active',
+        visitsLeftAfter: 9,
+        idempotencyKey: KEY,
+      }),
+      deviceId: '019b1a2c-3d4e-7f00-8a00-0000000000cc',
+      credentialId: CARD_ID,
+    };
+    const { service } = setup({ earlier: first });
+
+    await expect(service.scan({ code: 'CARD-001', idempotencyKey: KEY })).rejects.toMatchObject({
+      code: 'IDEMPOTENCY_KEY_REUSED',
+    });
+  });
+
+  it('stops a device that keeps sending unknown codes, before it reaches the database', async () => {
+    const { service, repository } = setup({ credential: null });
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      await service.scan({ code: `GUESS-${attempt}`, idempotencyKey: KEY });
+    }
+    repository.findCredential.mockClear();
+
+    await expect(service.scan({ code: 'GUESS-21', idempotencyKey: KEY })).rejects.toMatchObject({
+      code: 'RATE_LIMITED',
+      status: 429,
+    });
+    expect(repository.findCredential).not.toHaveBeenCalled();
   });
 });
