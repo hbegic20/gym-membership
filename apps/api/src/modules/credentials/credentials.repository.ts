@@ -87,6 +87,15 @@ export class CredentialsRepository {
     return rows.map(toCredential);
   }
 
+  async memberIdOf(tx: Transaction, id: string): Promise<string | null> {
+    const [row] = await tx
+      .select({ memberId: credentials.memberId })
+      .from(credentials)
+      .where(this.byId(id))
+      .limit(1);
+    return row?.memberId ?? null;
+  }
+
   async findForUpdate(tx: Transaction, id: string): Promise<Credential | null> {
     const [row] = await tx
       .select(credentialColumns)

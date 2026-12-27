@@ -49,6 +49,7 @@ function setup({
     memberOfSignedInUserForUpdate: vi.fn(async () => (member ? MEMBER_ID : null)),
     list: vi.fn(async () => [card]),
     findForUpdate: vi.fn(async () => stored),
+    memberIdOf: vi.fn(async () => stored?.memberId ?? null),
     activeOfType: vi.fn(async () => active),
     activeQr: vi.fn(async () => activeQr),
     hasAnyQr: vi.fn(async () => hadQr || activeQr !== null),
@@ -147,6 +148,10 @@ describe('CredentialsService', () => {
 
       const blocked = await service.block(CREDENTIAL_ID, { reason: 'Lost card' });
 
+      expect(repository.memberForUpdate).toHaveBeenCalledWith(tx, MEMBER_ID);
+      expect(repository.memberForUpdate.mock.invocationCallOrder[0]).toBeLessThan(
+        repository.findForUpdate.mock.invocationCallOrder[0] ?? 0,
+      );
       expect(blocked).toMatchObject({ blockedAt: BLOCKED_AT, blockReason: 'Lost card' });
       expect(repository.block).toHaveBeenCalledWith(tx, CREDENTIAL_ID, 'Lost card');
       expect(audit.record).toHaveBeenCalledWith(tx, {
