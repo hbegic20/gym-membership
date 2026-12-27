@@ -183,6 +183,7 @@
     "SYNC_ITEM_TOO_OLD": "This check-in waited offline for too long, so it wasn't uploaded. Add it by hand if needed.",
     "SYNC_ITEM_IN_FUTURE": "This check-in's time is in the future. Check the device's clock and try again.",
     "QR_NOT_ISSUED": "You don't have an active QR code. Ask the front desk to issue a new one.",
+    "QR_UNREADABLE": "This QR code can't be read. Reissue the member's QR code at the desk.",
     "IDEMPOTENCY_KEY_REUSED": "This was already sent with different details. Reload and try again.",
     "PAYLOAD_TOO_LARGE": "That's too much data to send at once.",
     "RATE_LIMITED": "Too many requests. Wait a moment, then try again.",
