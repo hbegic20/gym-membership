@@ -36,6 +36,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkins/scan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CheckinsController_scan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/members/{id}/credentials": {
         parameters: {
             query?: never;
@@ -335,6 +351,120 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CheckinsController_scan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                    idempotencyKey: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Who may enter; an unknown code is denied with no member and nothing stored */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        decision: {
+                            /** @enum {string} */
+                            result: "ok" | "warn" | "denied" | "repeat";
+                            /** @enum {string|null} */
+                            reason: "active" | "expiring_soon" | "in_grace_period" | "few_visits_left" | "member_pending" | "membership_frozen" | "membership_expired" | "no_visits_left" | "code_blocked" | "code_expired" | "staff_override" | null;
+                            daysLeft?: number;
+                            daysOverdue?: number;
+                            graceDaysLeft?: number;
+                            frozenUntil?: string;
+                            endsOn?: string;
+                        };
+                        checkin: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            memberId: string;
+                            /** Format: uuid */
+                            deviceId: string | null;
+                            /** Format: uuid */
+                            staffId: string | null;
+                            /** @enum {string} */
+                            method: "qr" | "card" | "tag" | "screen" | "manual";
+                            /** @enum {string} */
+                            result: "ok" | "warn" | "denied";
+                            /** @enum {string|null} */
+                            reason: "active" | "expiring_soon" | "in_grace_period" | "few_visits_left" | "member_pending" | "membership_frozen" | "membership_expired" | "no_visits_left" | "code_blocked" | "code_expired" | "staff_override" | null;
+                            visitsLeftAfter: number | null;
+                            /** Format: uuid */
+                            overrideOf: string | null;
+                            offline: boolean;
+                            /** Format: date-time */
+                            at: string;
+                        } | null;
+                        repeatOf: {
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            memberId: string;
+                            /** Format: uuid */
+                            deviceId: string | null;
+                            /** Format: uuid */
+                            staffId: string | null;
+                            /** @enum {string} */
+                            method: "qr" | "card" | "tag" | "screen" | "manual";
+                            /** @enum {string} */
+                            result: "ok" | "warn" | "denied";
+                            /** @enum {string|null} */
+                            reason: "active" | "expiring_soon" | "in_grace_period" | "few_visits_left" | "member_pending" | "membership_frozen" | "membership_expired" | "no_visits_left" | "code_blocked" | "code_expired" | "staff_override" | null;
+                            visitsLeftAfter: number | null;
+                            /** Format: uuid */
+                            overrideOf: string | null;
+                            offline: boolean;
+                            /** Format: date-time */
+                            at: string;
+                        } | null;
+                        member: {
+                            /** Format: uuid */
+                            id: string;
+                            memberNumber: number;
+                            name: string;
+                            photoUrl: string | null;
+                            /** @enum {string} */
+                            status: "pending" | "active" | "expiring" | "unpaid" | "frozen";
+                        } | null;
+                        membership: {
+                            planName: string;
+                            /** @enum {string} */
+                            planType: "days" | "visits";
+                            endsOn: string;
+                            visitsLeft: number | null;
+                        } | null;
+                    };
+                };
+            };
+            /** @description IDEMPOTENCY_KEY_REUSED */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        code: "VALIDATION_FAILED" | "BAD_REQUEST" | "UNAUTHENTICATED" | "FORBIDDEN" | "NOT_FOUND" | "REFERENCE_NOT_FOUND" | "CONFLICT" | "PAYMENT_ALREADY_STORNOED" | "INVALID_STORNO" | "STORNO_NOT_ALLOWED" | "STORNO_NOT_LATEST" | "PAYMENT_NOT_FOUND" | "PAYMENT_AMOUNT_MISMATCH" | "MEMBER_NOT_FOUND" | "PLAN_NOT_FOUND" | "PLAN_NAME_TAKEN" | "PLAN_ARCHIVED" | "CREDENTIAL_NOT_FOUND" | "CREDENTIAL_CODE_TAKEN" | "CREDENTIAL_TYPE_ACTIVE" | "CHECKIN_NOT_FOUND" | "CHECKIN_NOT_OVERRIDABLE" | "CHECKIN_ALREADY_OVERRIDDEN" | "DEVICE_NOT_FOUND" | "DEVICE_NOT_PAIRED" | "SCREEN_CODE_EXPIRED" | "SYNC_ITEM_TOO_OLD" | "SYNC_ITEM_IN_FUTURE" | "QR_NOT_ISSUED" | "IDEMPOTENCY_KEY_REUSED" | "PAYLOAD_TOO_LARGE" | "RATE_LIMITED" | "SERVICE_UNAVAILABLE" | "INTERNAL_ERROR";
+                        message: string;
+                        details?: unknown;
+                        requestId?: string;
+                    };
+                };
             };
         };
     };
