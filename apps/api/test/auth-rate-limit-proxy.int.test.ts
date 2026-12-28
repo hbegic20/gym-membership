@@ -35,8 +35,7 @@ describe('login rate limits behind a trusted proxy', () => {
     const third = await requestCode(app.getHttpServer(), victim.email, from('203.0.113.3'));
 
     expect(third.status).toBe(429);
-    await inbox.codeFor(victim.email);
-    expect(inbox.sent.filter((message) => message.to === victim.email)).toHaveLength(2);
+    expect(await inbox.messagesTo(victim.email, 2)).toHaveLength(2);
   });
 
   it('lets the real user ask for a code while one client floods their address', async () => {
