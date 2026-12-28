@@ -109,8 +109,12 @@ export const checkinListQuerySchema = pageQuerySchema.extend({
   result: checkinResultSchema.optional(),
 });
 
+export const checkinListItemSchema = checkinSchema.extend({
+  member: z.object({ name: z.string(), memberNumber: z.int().min(1) }),
+});
+
 export const checkinListSchema = z.object({
-  items: z.array(checkinSchema),
+  items: z.array(checkinListItemSchema),
   nextCursor: z.string().nullable(),
 });
 
@@ -163,6 +167,7 @@ export type EntryMember = z.infer<typeof entryMemberSchema>;
 export type EntryMembership = z.infer<typeof entryMembershipSchema>;
 export type EntryResult = z.infer<typeof entryResultSchema>;
 export type CheckinListQuery = z.infer<typeof checkinListQuerySchema>;
+export type CheckinListItem = z.infer<typeof checkinListItemSchema>;
 export type CheckinList = z.infer<typeof checkinListSchema>;
 export type ScreenCode = z.infer<typeof screenCodeSchema>;
 export type OfflineSnapshotEntry = z.infer<typeof offlineSnapshotEntrySchema>;

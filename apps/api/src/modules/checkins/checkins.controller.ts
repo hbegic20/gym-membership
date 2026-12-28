@@ -1,19 +1,32 @@
 import {
+  checkinListQuerySchema,
+  checkinListSchema,
   entryResultSchema,
   errorResponseSchema,
   idSchema,
   overrideCheckinSchema,
   scanCheckinSchema,
+  type CheckinList,
+  type CheckinListQuery,
   type EntryResult,
   type OverrideCheckinInput,
   type ScanCheckinInput,
 } from '@gym/shared';
-import { Body, Controller, HttpCode, Inject, Param, Post } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { DeviceToken, Roles } from '../../auth/access';
-import { ApiZodBody, ApiZodParam, ApiZodResponse, zodPipe } from '../../validation/zod';
+import {
+  ApiZodBody,
+  ApiZodParam,
+  ApiZodQuery,
+  ApiZodResponse,
+  zodPipe,
+} from '../../validation/zod';
+import { CheckinListService } from './checkin-list.service';
 import { OverrideService } from './override.service';
 import { ScanService } from './scan.service';
+
+const listQuery = checkinListQuerySchema.shape;
 
 @ApiTags('checkins')
 @Controller('checkins')
@@ -21,7 +34,21 @@ export class CheckinsController {
   constructor(
     @Inject(ScanService) private readonly scans: ScanService,
     @Inject(OverrideService) private readonly overrides: OverrideService,
+    @Inject(CheckinListService) private readonly lists: CheckinListService,
   ) {}
+
+  @Roles('owner', 'reception')
+  @Get()
+  @ApiZodQuery('date', listQuery.date)
+  @ApiZodQuery('memberId', listQuery.memberId)
+  @ApiZodQuery('result', listQuery.result)
+  @ApiZodQuery('cursor', listQuery.cursor)
+  @ApiZodQuery('limit', listQuery.limit)
+  @ApiZodResponse(200, checkinListSchema, 'Check-ins newest first, with the member name and number')
+  @ApiZodResponse(400, errorResponseSchema, 'VALIDATION_FAILED, also for a malformed cursor')
+  list(@Query(zodPipe(checkinListQuerySchema)) query: CheckinListQuery): Promise<CheckinList> {
+    return this.lists.list(query);
+  }
 
   @DeviceToken('reception_pc', 'tablet')
   @Post('scan')

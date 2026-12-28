@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { MembersModule } from '../members/members.module';
+import { CheckinListService } from './checkin-list.service';
 import { CheckinsController } from './checkins.controller';
 import { CheckinsRepository } from './checkins.repository';
 import { CheckinService } from './checkins.service';
@@ -15,6 +16,7 @@ import { UnknownCodeLimit } from './unknown-code-limit';
     ScanService,
     EntryRecorder,
     OverrideService,
+    CheckinListService,
     CheckinsRepository,
     UnknownCodeLimit,
     { provide: CheckinService, useValue: new CheckinService() },
