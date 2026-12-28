@@ -8,6 +8,7 @@ import { QrSecretCipher } from '../../crypto/qr-secret-cipher';
 import type { MembersRepository } from '../members/members.repository';
 import type { CheckinsRepository, NewCheckin, ScannedCredentialRow } from './checkins.repository';
 import { CheckinService, type EntryMembershipFacts } from './checkins.service';
+import { EntryRecorder } from './entry-recorder';
 import { ScanService } from './scan.service';
 import { UnknownCodeLimit } from './unknown-code-limit';
 
@@ -70,7 +71,7 @@ function storedMembership(facts: EntryMembershipFacts): Membership {
   };
 }
 
-function checkinOf(values: NewCheckin): Checkin {
+function checkinOf(values: Omit<NewCheckin, 'deviceId' | 'staffId'>): Checkin {
   return {
     id: CHECKIN_ID,
     memberId: values.memberId,
@@ -159,7 +160,11 @@ function setup({
     members as unknown as MembersRepository,
     new CheckinService(),
     cipher,
-    audit as unknown as AuditLog,
+    new EntryRecorder(
+      repository as unknown as CheckinsRepository,
+      members as unknown as MembersRepository,
+      audit as unknown as AuditLog,
+    ),
     context,
     limit,
   );
@@ -185,6 +190,8 @@ describe('ScanService', () => {
       memberId: MEMBER_ID,
       membershipId: PACK_ID,
       credentialId: CARD_ID,
+      deviceId: DEVICE_ID,
+      staffId: null,
       method: 'card',
       result: 'ok',
       reason: 'active',
