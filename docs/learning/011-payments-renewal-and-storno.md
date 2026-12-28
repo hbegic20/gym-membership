@@ -17,7 +17,7 @@ sequenceDiagram
   S->>R: findByIdempotencyKey — seen before? answer the first result
   S->>R: planForSale — 404 / 409 archived / 409 amount ≠ price
   S->>R: clock — today and grace days from the database, in the gym's time zone
-  S->>R: latestMembership — not cancelled, latest end date
+  S->>R: latestMembership — not cancelled, bought last
   S->>R: insertMembership + recordHistory (created or renewed)
   S->>R: insertPayment — takenBy and the open shift come from the server
   S->>DB: audit payment + membership
@@ -69,7 +69,7 @@ stateDiagram-v2
    - `memberSchema.paidUntil`, and new error codes.
 3. **`payments.controller.ts`:** three routes for owner and reception.
 4. **`payments.service.ts`**
-   - `record` follows the diagram. The start date is the day after the old end if `daysBetween(oldEnd, today) <= graceDays` and the old period still has visits left (or is a days plan), otherwise today. A member who used up a visits pack shouldn't wait weeks for the old pack's end date. The end date is `start + length − 1` for a days plan, or `start + validDays − 1` with `visitsLeft = length` for a visits plan.
+   - `record` follows the diagram. The start date is the day after the old end if `daysBetween(oldEnd, today) <= graceDays` and the old period is a days plan, hasn't started yet, or has more than `FEW_VISITS_LEFT` (2) visits left; otherwise today. A member with 2 or fewer visits left shouldn't wait weeks for the old pack's end date (changed in learning note 021, ADR 0009 points 14 and 23). The end date is `start + length − 1` for a days plan, or `start + validDays − 1` with `visitsLeft = length` for a visits plan.
    - `storno` checks, in this order:
      - The payment exists in this gym (404).
      - A retry with the same key gets the first result.
