@@ -13,7 +13,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { RequestContext } from '../context/request-context';
 
 interface AuditSnapshots {
-  checkin: Checkin;
+  checkin: Checkin & { overrideReason?: string };
   credential: Credential;
   device: Device;
   member: Member;

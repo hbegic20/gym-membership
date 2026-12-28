@@ -47,6 +47,11 @@ const CONSTRAINT_ERRORS: Record<string, { code: ErrorCode; status: number; messa
     status: 409,
     message: 'This idempotency key was already used.',
   },
+  checkins_one_override_per_checkin: {
+    code: 'CHECKIN_ALREADY_OVERRIDDEN',
+    status: 409,
+    message: 'This check-in has already been let in.',
+  },
 };
 
 function postgresErrorOf(error: unknown): PostgresError | null {

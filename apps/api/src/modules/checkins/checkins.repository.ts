@@ -11,6 +11,7 @@ import {
 import {
   REPEAT_WINDOW_SECONDS,
   type Checkin,
+  type CheckinMethod,
   type CheckinReason,
   type CheckinResult,
   type CredentialType,
@@ -40,12 +41,26 @@ export interface ScanClock {
 export interface NewCheckin {
   memberId: string;
   membershipId: string | null;
-  credentialId: string;
-  method: CredentialType;
+  credentialId: string | null;
+  deviceId: string | null;
+  staffId: string | null;
+  method: CheckinMethod;
   result: CheckinResult;
   reason: CheckinReason | null;
   visitsLeftAfter: number | null;
   idempotencyKey: string;
+  overrideOf?: string;
+  overrideReason?: string;
+}
+
+export interface OverridableCheckin {
+  id: string;
+  memberId: string;
+  credentialId: string | null;
+  deviceId: string | null;
+  method: CheckinMethod;
+  result: CheckinResult;
+  day: string;
 }
 
 export type StoredCheckin = Checkin & { credentialId: string | null };
@@ -122,6 +137,33 @@ export class CheckinsRepository {
       .where(and(eq(checkins.orgId, this.context.orgId), eq(checkins.idempotencyKey, key)))
       .limit(1);
     return row ? { ...toCheckin(row), credentialId: row.credentialId } : null;
+  }
+
+  async findCheckin(tx: Transaction, id: string): Promise<OverridableCheckin | null> {
+    const [row] = await tx
+      .select({
+        id: checkins.id,
+        memberId: checkins.memberId,
+        credentialId: checkins.credentialId,
+        deviceId: checkins.deviceId,
+        method: checkins.method,
+        result: checkins.result,
+        day: sql<string>`(${checkins.at} at time zone ${organizations.timeZone})::date::text`,
+      })
+      .from(checkins)
+      .innerJoin(organizations, eq(organizations.id, checkins.orgId))
+      .where(and(eq(checkins.orgId, this.context.orgId), eq(checkins.id, id)))
+      .limit(1);
+    return row ?? null;
+  }
+
+  async findOverrideOf(tx: Transaction, id: string): Promise<Checkin | null> {
+    const [row] = await tx
+      .select(checkinColumns)
+      .from(checkins)
+      .where(and(eq(checkins.orgId, this.context.orgId), eq(checkins.overrideOf, id)))
+      .limit(1);
+    return row ? toCheckin(row) : null;
   }
 
   async clock(tx: Transaction): Promise<ScanClock> {
@@ -213,7 +255,8 @@ export class CheckinsRepository {
       orgId: this.context.orgId,
       membershipId: membership.id,
       change,
-      changedByDeviceId: this.deviceId(),
+      changedBy: this.context.userId ?? null,
+      changedByDeviceId: this.context.deviceId ?? null,
       snapshot: { planId, startsOn, endsOn, visitsLeft, frozenUntil, cancelledAt },
     });
   }
@@ -225,7 +268,6 @@ export class CheckinsRepository {
         ...values,
         reason: this.storedReason(values.reason),
         orgId: this.context.orgId,
-        deviceId: this.deviceId(),
       })
       .returning(checkinColumns);
     return toCheckin(single(rows, 'a check-in'));
@@ -283,14 +325,6 @@ export class CheckinsRepository {
       throw new Error('A stored check-in needs a reason.');
     }
     return reason;
-  }
-
-  private deviceId(): string {
-    const deviceId = this.context.deviceId;
-    if (!deviceId) {
-      throw new Error('A scan needs a paired device in the request context.');
-    }
-    return deviceId;
   }
 
   private ofMember(memberId: string): SQL | undefined {
