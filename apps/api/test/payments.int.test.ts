@@ -143,6 +143,14 @@ async function insertPastPeriod(member: Member, endsOn: string, takenBy = recept
   return { membership, payment };
 }
 
+async function insertRunningPack(member: Member, endsOn: string, visitsLeft: number) {
+  const { membership } = await insertPastPeriod(member, endsOn);
+  await owner.db
+    .update(memberships)
+    .set({ startsOn: addDays(today(), -5), visitsLeft })
+    .where(eq(memberships.id, membership.id));
+}
+
 beforeAll(async () => {
   app = await startApp(testConfig(), inbox);
   owner = createDatabase(inject('ownerDatabaseUrl'), { maxConnections: 2 });
@@ -253,13 +261,50 @@ describe('recording a payment', () => {
 
   it('starts a new visits pack today when the old pack has no visits left', async () => {
     const member = await createMember();
-    const { membership: old } = await insertPastPeriod(member, addDays(today(), 30));
-    await owner.db.update(memberships).set({ visitsLeft: 0 }).where(eq(memberships.id, old.id));
+    await insertRunningPack(member, addDays(today(), 30), 0);
 
     const { membership, member: after } = await pay(member, twelveVisits);
 
     expect(membership.startsOn).toBe(today());
     expect(after.status).toBe('active');
+  });
+
+  it('starts a new pack today when the old pack has two visits left', async () => {
+    const member = await createMember();
+    await insertRunningPack(member, addDays(today(), 30), 2);
+
+    const { membership, member: after } = await pay(member, twelveVisits);
+
+    expect(membership.startsOn).toBe(today());
+    expect(after.status).toBe('active');
+    const history = await owner.db
+      .select()
+      .from(membershipHistory)
+      .where(eq(membershipHistory.membershipId, membership.id));
+    expect(history.map((row) => row.change)).toEqual(['created']);
+  });
+
+  it('keeps the newest pack as the latest when it ends before the old one', async () => {
+    const member = await createMember();
+    await insertRunningPack(member, addDays(today(), 40), 1);
+
+    const { membership, member: after } = await pay(member);
+
+    expect(membership).toMatchObject({ startsOn: today(), endsOn: addDays(today(), 29) });
+    expect(after).toMatchObject({ status: 'active', paidUntil: addDays(today(), 40) });
+    const next = await pay(member);
+    expect(next.membership.startsOn).toBe(addDays(membership.endsOn, 1));
+  });
+
+  it('lets the newest payment be reversed when its pack ends before the old one', async () => {
+    const member = await createMember();
+    await insertRunningPack(member, addDays(today(), 40), 1);
+    const { payment } = await pay(member);
+
+    const reversed = (await storno(payment.id).expect(201)).body as RecordedPayment;
+
+    expect(reversed.membership.cancelledAt).not.toBeNull();
+    expect(reversed.member.paidUntil).toBe(addDays(today(), 40));
   });
 
   it('records one payment when the same request is sent twice at once', async () => {

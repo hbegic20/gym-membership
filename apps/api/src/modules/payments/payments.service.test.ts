@@ -2,6 +2,7 @@ import type { Database, Transaction } from '@gym/db';
 import type { Member, Membership, UserRole } from '@gym/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuditEntity, AuditEntry, AuditLog } from '../../audit/audit-log';
+import type { EntryMembershipFacts } from '../checkins/checkins.service';
 import type { RequestContext } from '../../context/request-context';
 import type { MembersRepository } from '../members/members.repository';
 import type {
@@ -15,6 +16,7 @@ import { PaymentsService } from './payments.service';
 
 const tx = {} as Transaction;
 const TODAY = '2026-12-24';
+const NOW = new Date('2026-12-24T10:00:00Z');
 const MEMBER_ID = '019b1a2c-3d4e-7f00-8a00-000000000001';
 const PLAN_ID = '019b1a2c-3d4e-7f00-8a00-000000000002';
 const STAFF_ID = '019b1a2c-3d4e-7f00-8a00-000000000003';
@@ -74,6 +76,24 @@ function membershipOf(overrides: Partial<Membership> = {}): Membership {
   };
 }
 
+function factsOf({
+  id,
+  startsOn,
+  endsOn,
+  visitsLeft,
+  frozenUntil,
+}: Membership): EntryMembershipFacts {
+  return {
+    id,
+    startsOn,
+    endsOn,
+    visitsLeft,
+    frozenUntil,
+    cancelledAt: null,
+    createdAt: new Date('2026-12-01T09:00:00Z'),
+  };
+}
+
 function paymentOf(overrides: Partial<StoredPayment> = {}): StoredPayment {
   return {
     id: PAYMENT_ID,
@@ -105,12 +125,13 @@ function setup(options: Setup = {}) {
   const { role = 'reception', graceDays = 3 } = options;
   const payments = {
     list: vi.fn(),
-    clock: vi.fn(async () => ({ today: TODAY, graceDays })),
+    clock: vi.fn(async () => ({ now: NOW, today: TODAY, graceDays })),
     find: vi.fn(async () => options.original ?? null),
     findByIdempotencyKey: vi.fn(async () => options.earlier ?? null),
     findStornoOf: vi.fn(async () => options.storno ?? null),
     planForSale: vi.fn(async () => (options.plan === undefined ? monthly : options.plan)),
     latestMembership: vi.fn(async () => options.latest ?? null),
+    memberships: vi.fn(async (): Promise<EntryMembershipFacts[]> => []),
     findMembership: vi.fn(async () => options.latest ?? membershipOf()),
     insertMembership: vi.fn(async (_tx: Transaction, values: NewMembership) =>
       membershipOf({ ...values, id: 'new-membership' }),
@@ -128,13 +149,15 @@ function setup(options: Setup = {}) {
       }),
     ),
   };
-  payments.latestMembership.mockImplementation(async () => {
-    const inserted = payments.insertMembership.mock.results.at(-1)?.value as
-      Promise<Membership> | undefined;
+  payments.memberships.mockImplementation(async () => {
     if (payments.cancelMembership.mock.calls.length > 0) {
-      return null;
+      return [];
     }
-    return inserted ? await inserted : (options.latest ?? null);
+    const inserted = (await payments.insertMembership.mock.results.at(-1)?.value) as
+      Membership | undefined;
+    return [options.latest, inserted]
+      .filter((membership): membership is Membership => Boolean(membership))
+      .map(factsOf);
   });
   const members = {
     findForUpdate: vi.fn(async () => member),
@@ -186,9 +209,27 @@ describe('recording a payment', () => {
       'created',
     ],
     [
-      'a new pack while visits are left continues after the old one',
+      'a new pack with two visits left on the old one starts today',
       membershipOf({ endsOn: '2027-01-20', visitsLeft: 2 }),
+      TODAY,
+      'created',
+    ],
+    [
+      'a new pack with one visit left on the old one starts today',
+      membershipOf({ endsOn: '2027-01-20', visitsLeft: 1 }),
+      TODAY,
+      'created',
+    ],
+    [
+      'a new pack while three visits are left continues after the old one',
+      membershipOf({ endsOn: '2027-01-20', visitsLeft: 3 }),
       '2027-01-21',
+      'renewed',
+    ],
+    [
+      'a new pack after a pack that has not started yet continues after it, whatever its visits',
+      membershipOf({ startsOn: '2027-01-21', endsOn: '2027-03-21', visitsLeft: 1 }),
+      '2027-03-22',
       'renewed',
     ],
     [
@@ -204,6 +245,18 @@ describe('recording a payment', () => {
 
     expect(result.membership.startsOn).toBe(startsOn);
     expect(payments.recordHistory).toHaveBeenCalledWith(tx, result.membership, change);
+  });
+
+  it('starts a new visits pack today when the old pack has few visits left', async () => {
+    const { service, payments } = setup({
+      plan: twelveVisits,
+      latest: membershipOf({ endsOn: '2027-01-20', visitsLeft: 2 }),
+    });
+
+    const result = await service.record({ ...input, amountFeninga: 4000 });
+
+    expect(result.membership).toMatchObject({ startsOn: TODAY, visitsLeft: 12 });
+    expect(payments.recordHistory).toHaveBeenCalledWith(tx, result.membership, 'created');
   });
 
   it('lasts the plan length for a days plan, counting the first day', async () => {

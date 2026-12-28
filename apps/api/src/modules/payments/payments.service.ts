@@ -2,8 +2,8 @@ import type { Database, Transaction } from '@gym/db';
 import {
   addDays,
   daysBetween,
+  FEW_VISITS_LEFT,
   idSchema,
-  memberStatusOn,
   type Member,
   type Membership,
   type Payment,
@@ -20,6 +20,7 @@ import { RequestContext } from '../../context/request-context';
 import { DATABASE } from '../../database/database.module';
 import { AppError } from '../../errors/app-error';
 import { decodeCursor, encodeCursor } from '../../validation/cursor';
+import { memberStatusFrom } from '../checkins/checkins.service';
 import { MembersRepository } from '../members/members.repository';
 import {
   PaymentsRepository,
@@ -54,10 +55,18 @@ function periodOf(plan: SalePlan, startsOn: string): MembershipPeriod {
   return { endsOn: addDays(startsOn, plan.validDays - 1), visitsLeft: plan.length };
 }
 
+function runsLow(membership: Membership, today: string): boolean {
+  return (
+    membership.startsOn <= today &&
+    membership.visitsLeft !== null &&
+    membership.visitsLeft <= FEW_VISITS_LEFT
+  );
+}
+
 function continuesFrom(latest: Membership | null, clock: GymClock): latest is Membership {
   return (
     latest !== null &&
-    latest.visitsLeft !== 0 &&
+    !runsLow(latest, clock.today) &&
     daysBetween(latest.endsOn, clock.today) <= clock.graceDays
   );
 }
@@ -256,8 +265,12 @@ export class PaymentsService {
   }
 
   private async refreshStatus(tx: Transaction, member: Member, clock: GymClock): Promise<Member> {
-    const latest = await this.payments.latestMembership(tx, member.id);
-    const status = memberStatusOn({ ...clock, latest });
+    const status = memberStatusFrom({
+      at: clock.now,
+      today: clock.today,
+      graceDays: clock.graceDays,
+      memberships: await this.payments.memberships(tx, member.id),
+    });
     if (status === member.status) {
       return this.lockMember(tx, member.id);
     }

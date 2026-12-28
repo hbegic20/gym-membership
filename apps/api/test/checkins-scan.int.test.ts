@@ -10,8 +10,10 @@ import {
   type DatabaseConnection,
 } from '@gym/db';
 import {
+  addDays,
   base32Decode,
   buildQrPayload,
+  calendarToday,
   totpAt,
   totpStep,
   type Credential,
@@ -277,6 +279,45 @@ describe('the answer for each situation', () => {
     expect(last.checkin?.visitsLeftAfter).toBe(0);
     expect(last.member?.status).toBe('unpaid');
     expect(after.status).toBe('unpaid');
+  });
+
+  it('uses the last visit of an old pack that ends first and keeps the member active on the new one', async () => {
+    const { member, card } = await memberWithCard(tenVisits);
+    await setPack(member.id, { visitsLeft: 1, endsOn: addDays(calendarToday(), 10) });
+    await pay(member, monthly);
+
+    const entry = await scanned(desk, card);
+
+    expect(entry.decision).toMatchObject({ result: 'ok', reason: 'active' });
+    expect(entry.checkin?.visitsLeftAfter).toBe(0);
+    expect(entry.member?.status).toBe('active');
+    expect(entry.membership).toMatchObject({ planName: tenVisits.name, visitsLeft: 0 });
+  });
+
+  it('keeps a member active when a newer, shorter pack runs out while the old one has visits', async () => {
+    const shortPack = await createPlan(ownerCookie, {
+      priceFeninga: 3000,
+      type: 'visits',
+      length: 8,
+      validDays: 30,
+    });
+    const { member, card } = await memberWithCard(tenVisits);
+    await setPack(member.id, { visitsLeft: 2 });
+    await pay(member, shortPack);
+    const [, newer] = await packsOf(member.id);
+    await owner.db
+      .update(memberships)
+      .set({ visitsLeft: 1 })
+      .where(eq(memberships.id, newer?.id ?? ''));
+
+    const entry = await scanned(desk, card);
+    const after = (await as(receptionCookie).get(`/members/${member.id}`).expect(200))
+      .body as Member;
+
+    expect(entry.checkin?.visitsLeftAfter).toBe(0);
+    expect(entry.membership).toMatchObject({ planName: shortPack.name, visitsLeft: 0 });
+    expect(entry.member?.status).toBe('active');
+    expect(after.status).toBe('active');
   });
 
   it('starts the next paid pack today when the current one is used up', async () => {
