@@ -155,7 +155,10 @@ function ScanDesk() {
       </div>
 
       {recent.length > 0 ? (
-        <section aria-labelledby="recent-scans" className="flex min-w-0 flex-col gap-2 lg:w-80 lg:shrink-0">
+        <section
+          aria-labelledby="recent-scans"
+          className="flex min-w-0 flex-col gap-2 lg:w-80 lg:shrink-0"
+        >
           <h2 id="recent-scans" className="text-label text-muted uppercase">
             {t('checkin.recent')}
           </h2>
