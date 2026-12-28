@@ -24,4 +24,11 @@ describe('TextField', () => {
     expect(input).not.toHaveAttribute('aria-invalid');
     expect(input).not.toHaveAttribute('aria-describedby');
   });
+
+  it('has a large variant for the reception scan field', () => {
+    render(<TextField label="Scan" variant="large" />);
+
+    expect(screen.getByLabelText('Scan')).toHaveAttribute('data-variant', 'large');
+    expect(screen.getByLabelText('Scan').className).toContain('min-h-14');
+  });
 });
