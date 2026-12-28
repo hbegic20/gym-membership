@@ -83,12 +83,15 @@ export function useScanner({ onScan, paused }: ScannerOptions) {
 
   useEffect(() => {
     const catchScanElsewhere = (event: globalThis.KeyboardEvent) => {
-      if (event.target === input.current || !isEditable(event.target) || isModifier(event)) {
+      if (event.target === input.current || isModifier(event)) {
         return;
       }
       const previous = burst.current;
       const fast = previous !== null && event.timeStamp - previous.lastAt < SCANNER_KEY_GAP_MS;
       if (isCodeCharacter(event)) {
+        if (event.target instanceof HTMLSelectElement) {
+          event.preventDefault();
+        }
         burst.current =
           fast && previous.target === event.target
             ? { ...previous, code: previous.code + event.key, lastAt: event.timeStamp }

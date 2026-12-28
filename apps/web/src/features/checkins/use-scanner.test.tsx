@@ -14,6 +14,7 @@ function Harness({
   const scanner = useScanner({ onScan, paused });
   const [submitted, setSubmitted] = useState<string | null>(null);
   const [reason, setReason] = useState('');
+  const [language, setLanguage] = useState('bs');
   return (
     <div>
       <label htmlFor="scan">Scan</label>
@@ -29,7 +30,14 @@ function Harness({
       >
         <label htmlFor="reason">Reason</label>
         <input id="reason" value={reason} onChange={(event) => setReason(event.target.value)} />
+        <button type="submit">Confirm</button>
       </form>
+      <label htmlFor="language">Language</label>
+      <select id="language" value={language} onChange={(event) => setLanguage(event.target.value)}>
+        <option value="bs">Bosanski</option>
+        <option value="en">English</option>
+      </select>
+      <p>language: {language}</p>
       <p>{scanner.busy ? 'busy' : 'idle'}</p>
       <p>submitted: {submitted ?? 'nothing'}</p>
     </div>
@@ -177,5 +185,27 @@ describe('useScanner', () => {
     await userEvent.click(document.body);
 
     await waitFor(() => expect(field).toHaveFocus());
+  });
+
+  it('catches a scan while a dialog button has focus, so its Enter never presses the button', async () => {
+    const onScan = vi.fn(async () => undefined);
+    render(<Harness onScan={onScan} paused />);
+    screen.getByRole('button', { name: 'Confirm' }).focus();
+
+    await userEvent.setup({ delay: null }).keyboard('CARD-006{Enter}');
+
+    expect(onScan).toHaveBeenCalledWith('CARD-006');
+    expect(screen.getByText('submitted: nothing')).toBeInTheDocument();
+  });
+
+  it('keeps a scan from changing a focused select and loses none of its characters', async () => {
+    const onScan = vi.fn(async () => undefined);
+    render(<Harness onScan={onScan} />);
+    screen.getByLabelText('Language').focus();
+
+    await userEvent.setup({ delay: null }).keyboard('ENG-4455{Enter}');
+
+    expect(onScan).toHaveBeenCalledWith('ENG-4455');
+    expect(screen.getByText('language: bs')).toBeInTheDocument();
   });
 });
