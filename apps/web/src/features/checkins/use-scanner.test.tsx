@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { useScanner } from './use-scanner';
 
@@ -11,12 +12,26 @@ function Harness({
   paused?: boolean;
 }) {
   const scanner = useScanner({ onScan, paused });
+  const [submitted, setSubmitted] = useState<string | null>(null);
+  const [reason, setReason] = useState('');
   return (
     <div>
       <label htmlFor="scan">Scan</label>
       <input id="scan" {...scanner.inputProps} />
-      <button type="button">Let in anyway</button>
+      <button type="button" onClick={() => setSubmitted('button')}>
+        Let in anyway
+      </button>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setSubmitted(reason);
+        }}
+      >
+        <label htmlFor="reason">Reason</label>
+        <input id="reason" value={reason} onChange={(event) => setReason(event.target.value)} />
+      </form>
       <p>{scanner.busy ? 'busy' : 'idle'}</p>
+      <p>submitted: {submitted ?? 'nothing'}</p>
     </div>
   );
 }
@@ -116,5 +131,51 @@ describe('useScanner', () => {
 
     expect(button).toHaveFocus();
     expect(screen.getByLabelText('Scan')).toHaveValue('');
+  });
+
+  it('lets Space press a focused button instead of typing into the field', async () => {
+    render(<Harness onScan={vi.fn(async () => undefined)} />);
+    screen.getByRole('button', { name: 'Let in anyway' }).focus();
+
+    await userEvent.keyboard(' ');
+
+    expect(screen.getByText('submitted: button')).toBeInTheDocument();
+    expect(screen.getByLabelText('Scan')).toHaveValue('');
+  });
+
+  it('catches a scan that lands in another field, so its Enter never submits that form', async () => {
+    const onScan = vi.fn(async () => undefined);
+    render(<Harness onScan={onScan} paused />);
+    const reason = screen.getByLabelText('Reason');
+    await userEvent.setup({ delay: 60 }).type(reason, 'Left');
+
+    await userEvent.setup({ delay: null }).keyboard('CARD-005{Enter}');
+
+    expect(onScan).toHaveBeenCalledWith('CARD-005');
+    expect(reason).toHaveValue('Left');
+    expect(screen.getByText('submitted: nothing')).toBeInTheDocument();
+  });
+
+  it('lets a person type a reason and press Enter in another field', async () => {
+    const onScan = vi.fn(async () => undefined);
+    render(<Harness onScan={onScan} paused />);
+
+    await userEvent
+      .setup({ delay: 60 })
+      .type(screen.getByLabelText('Reason'), 'Card at home{Enter}');
+
+    expect(onScan).not.toHaveBeenCalled();
+    expect(screen.getByText('submitted: Card at home')).toBeInTheDocument();
+  });
+
+  it('comes back to the field after a click on the page', async () => {
+    render(<Harness onScan={vi.fn(async () => undefined)} />);
+    const field = screen.getByLabelText('Scan');
+    field.blur();
+    (document.activeElement as HTMLElement | null)?.blur();
+
+    await userEvent.click(document.body);
+
+    await waitFor(() => expect(field).toHaveFocus());
   });
 });
