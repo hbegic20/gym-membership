@@ -1,13 +1,26 @@
-import { useId, type InputHTMLAttributes } from 'react';
+import { useId, type ComponentProps } from 'react';
 import { cn } from './cn';
 
-export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> {
+const VARIANT_STYLES = {
+  default: 'min-h-11 rounded-md border border-border-strong px-3 text-base',
+  large: 'min-h-14 rounded-lg border-2 border-accent-line px-4 text-heading',
+} as const;
+
+export interface TextFieldProps extends Omit<ComponentProps<'input'>, 'id'> {
   label: string;
+  variant?: keyof typeof VARIANT_STYLES;
   hint?: string | undefined;
   error?: string | undefined;
 }
 
-export function TextField({ label, hint, error, className, ...props }: TextFieldProps) {
+export function TextField({
+  label,
+  hint,
+  error,
+  variant = 'default',
+  className,
+  ...props
+}: TextFieldProps) {
   const id = useId();
   const hintId = hint ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
@@ -21,8 +34,10 @@ export function TextField({ label, hint, error, className, ...props }: TextField
         id={id}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy}
+        data-variant={variant}
         className={cn(
-          'min-h-11 w-full rounded-md border border-border-strong bg-surface px-3 text-base text-ink placeholder:text-muted2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-subtle2',
+          'w-full bg-surface text-ink placeholder:text-muted2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-subtle2',
+          VARIANT_STYLES[variant],
           error && 'border-danger',
           className,
         )}
