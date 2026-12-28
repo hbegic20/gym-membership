@@ -118,8 +118,8 @@ function ScanDesk() {
   const scanner = useScanner({ onScan, paused: lettingIn !== null });
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_16rem]">
-      <div className="flex min-w-0 flex-col gap-4">
+    <div className="flex flex-col gap-5 lg:flex-row">
+      <div className="flex min-w-0 flex-1 flex-col gap-4">
         <TextField
           variant="large"
           label={t('checkin.scanLabel')}
@@ -155,7 +155,7 @@ function ScanDesk() {
       </div>
 
       {recent.length > 0 ? (
-        <section aria-labelledby="recent-scans" className="flex min-w-0 flex-col gap-2">
+        <section aria-labelledby="recent-scans" className="flex min-w-0 flex-col gap-2 lg:w-80 lg:shrink-0">
           <h2 id="recent-scans" className="text-label text-muted uppercase">
             {t('checkin.recent')}
           </h2>
@@ -164,16 +164,16 @@ function ScanDesk() {
               <li
                 key={scan.key}
                 title={scan.label}
-                className="flex min-w-0 items-center gap-2 rounded-md border border-border bg-surface px-3 py-1.5 text-body-sm text-text2"
+                className="flex min-w-0 flex-col rounded-md border border-border bg-surface px-3 py-1.5"
               >
-                <span
-                  aria-hidden="true"
-                  className={cn('size-2 shrink-0 rounded-pill', RECENT_DOT[scan.tone])}
-                />
-                <span className="shrink-0 text-code">{scan.time}</span>
-                <span className="min-w-0 truncate text-ink">{scan.label}</span>
-                <span className="ml-auto shrink-0 text-caption text-muted">
-                  {t(`checkin.results.${scan.tone}`)}
+                <span className="truncate text-body-sm font-semibold text-ink">{scan.label}</span>
+                <span className="flex items-center gap-2 text-caption text-muted">
+                  <span
+                    aria-hidden="true"
+                    className={cn('size-2 shrink-0 rounded-pill', RECENT_DOT[scan.tone])}
+                  />
+                  <span className="text-code">{scan.time}</span>
+                  <span className="truncate">{t(`checkin.results.${scan.tone}`)}</span>
                 </span>
               </li>
             ))}

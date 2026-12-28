@@ -67,7 +67,10 @@ export function EntryCard({
             {initialsOf(member.name)}
           </span>
           <div className="flex min-w-0 flex-col gap-1">
-            <p title={member.name} className="truncate font-display text-title-2 text-ink">
+            <p
+              title={member.name}
+              className="line-clamp-2 font-display text-title-2 break-words text-ink"
+            >
               {member.name}
             </p>
             <div className="flex flex-wrap items-center gap-2">
