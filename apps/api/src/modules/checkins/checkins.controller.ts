@@ -1,20 +1,27 @@
 import {
   entryResultSchema,
   errorResponseSchema,
+  idSchema,
+  overrideCheckinSchema,
   scanCheckinSchema,
   type EntryResult,
+  type OverrideCheckinInput,
   type ScanCheckinInput,
 } from '@gym/shared';
-import { Body, Controller, HttpCode, Inject, Post } from '@nestjs/common';
+import { Body, Controller, HttpCode, Inject, Param, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
-import { DeviceToken } from '../../auth/access';
-import { ApiZodBody, ApiZodResponse, zodPipe } from '../../validation/zod';
+import { DeviceToken, Roles } from '../../auth/access';
+import { ApiZodBody, ApiZodParam, ApiZodResponse, zodPipe } from '../../validation/zod';
+import { OverrideService } from './override.service';
 import { ScanService } from './scan.service';
 
 @ApiTags('checkins')
 @Controller('checkins')
 export class CheckinsController {
-  constructor(@Inject(ScanService) private readonly scans: ScanService) {}
+  constructor(
+    @Inject(ScanService) private readonly scans: ScanService,
+    @Inject(OverrideService) private readonly overrides: OverrideService,
+  ) {}
 
   @DeviceToken('reception_pc', 'tablet')
   @Post('scan')
@@ -29,5 +36,28 @@ export class CheckinsController {
   @ApiZodResponse(429, errorResponseSchema, 'RATE_LIMITED: too many unknown codes from this device')
   scan(@Body(zodPipe(scanCheckinSchema)) input: ScanCheckinInput): Promise<EntryResult> {
     return this.scans.scan(input);
+  }
+
+  @Roles('owner', 'reception')
+  @Post(':id/override')
+  @HttpCode(200)
+  @ApiZodParam('id', idSchema)
+  @ApiZodBody(overrideCheckinSchema)
+  @ApiZodResponse(
+    200,
+    entryResultSchema,
+    'The override entry, or repeat when the member was let in within 2 minutes; a retry with the same key answers the first result',
+  )
+  @ApiZodResponse(404, errorResponseSchema, 'CHECKIN_NOT_FOUND')
+  @ApiZodResponse(
+    409,
+    errorResponseSchema,
+    'CHECKIN_NOT_OVERRIDABLE (not denied, or not denied today), CHECKIN_ALREADY_OVERRIDDEN or IDEMPOTENCY_KEY_REUSED',
+  )
+  override(
+    @Param('id', zodPipe(idSchema)) id: string,
+    @Body(zodPipe(overrideCheckinSchema)) input: OverrideCheckinInput,
+  ): Promise<EntryResult> {
+    return this.overrides.override(id, input);
   }
 }

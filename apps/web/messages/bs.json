@@ -175,7 +175,7 @@
     "CREDENTIAL_CODE_TAKEN": "Ovaj kod je već korišten u ovoj teretani, i nakon blokiranja ostaje zauzet. Potrebna je druga kartica ili privjesak.",
     "CREDENTIAL_TYPE_ACTIVE": "Ovaj član već ima aktivnu karticu ili privjesak ove vrste. Staru prvo treba blokirati, pa izdati novu.",
     "CHECKIN_NOT_FOUND": "Ovaj ulaz ne postoji. Osvježi stranicu i pokušaj ponovo.",
-    "CHECKIN_NOT_OVERRIDABLE": "Samo odbijen ulaz može se ipak propustiti.",
+    "CHECKIN_NOT_OVERRIDABLE": "Samo ulaz odbijen danas može se ipak propustiti.",
     "CHECKIN_ALREADY_OVERRIDDEN": "Ovaj ulaz je već propušten. Osvježi stranicu da vidiš najnovije.",
     "DEVICE_NOT_FOUND": "Ovaj uređaj ne postoji. Osvježi stranicu i pokušaj ponovo.",
     "DEVICE_NOT_PAIRED": "Ovaj uređaj nije povezan s teretanom ili mu je pristup ukinut. Treba ga ponovo povezati u postavkama.",
