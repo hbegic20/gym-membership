@@ -1,6 +1,5 @@
 import type { Database, Transaction } from '@gym/db';
 import {
-  memberStatusOn,
   parseScanCode,
   type Checkin,
   type EntryMember,
@@ -22,7 +21,7 @@ import {
   type ScannedCredentialRow,
   type StoredCheckin,
 } from './checkins.repository';
-import { CheckinService, type EntryEvaluation } from './checkins.service';
+import { CheckinService, memberStatusFrom, type EntryEvaluation } from './checkins.service';
 import { checkCode, type ScannedCode } from './code-check';
 import { UnknownCodeLimit } from './unknown-code-limit';
 
@@ -101,7 +100,7 @@ export class ScanService {
           checkin: null,
           repeatOf: nearest,
           member: entryMember(member),
-          membership: await this.checkins.entryMembership(tx, member.id, clock.today),
+          membership: await this.checkins.entryMembership(tx, member.id, clock.today, null),
         };
       }
       const checkin = await this.admit(tx, evaluation, credential, member, input.idempotencyKey);
@@ -110,7 +109,12 @@ export class ScanService {
         checkin,
         repeatOf: null,
         member: entryMember(await this.refreshStatus(tx, member, clock)),
-        membership: await this.checkins.entryMembership(tx, member.id, clock.today),
+        membership: await this.checkins.entryMembership(
+          tx,
+          member.id,
+          clock.today,
+          evaluation.visit?.membershipId ?? null,
+        ),
       };
     });
   }
@@ -204,13 +208,18 @@ export class ScanService {
         tx,
         member.id,
         (await this.checkins.clock(tx)).today,
+        null,
       ),
     };
   }
 
   private async refreshStatus(tx: Transaction, member: Member, clock: ScanClock): Promise<Member> {
-    const latest = await this.checkins.latestMembership(tx, member.id);
-    const status = memberStatusOn({ today: clock.today, graceDays: clock.graceDays, latest });
+    const status = memberStatusFrom({
+      at: clock.now,
+      today: clock.today,
+      graceDays: clock.graceDays,
+      memberships: await this.checkins.memberships(tx, member.id),
+    });
     if (status === member.status) {
       return member;
     }

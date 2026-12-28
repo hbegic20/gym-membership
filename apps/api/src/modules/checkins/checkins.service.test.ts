@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   CheckinService,
+  memberStatusFrom,
   type EntryEvaluation,
   type EntryFacts,
   type EntryMembershipFacts,
@@ -663,6 +664,104 @@ describe('CheckinService.evaluate: only the pack in effect today decides', () =>
     expect(evaluation.moves).toEqual([
       { membershipId: PACK_B, startsOn: yesterday, endsOn: '2027-01-21' },
     ]);
+  });
+});
+
+describe('CheckinService.evaluate: two packs in effect at once', () => {
+  const boughtToday = pack(12, { id: PACK_B, startsOn: TODAY, endsOn: '2027-02-21' });
+
+  it('takes the visit from the pack that ends first, so leftover visits are used before they lapse', () => {
+    const old = pack(2, { endsOn: '2027-01-10' });
+
+    const evaluation = service.evaluate(facts({ memberships: [old, boughtToday] }));
+
+    expect(evaluation).toEqual({
+      decision: { result: 'ok', reason: 'active', daysLeft: 59, endsOn: '2027-02-21' },
+      visit: { membershipId: PACK_A, visitsLeftAfter: 1 },
+      moves: [],
+    });
+  });
+
+  it('gives the same answer whatever order the two packs arrive in', () => {
+    const old = pack(2, { endsOn: '2027-01-10' });
+
+    expect(service.evaluate(facts({ memberships: [boughtToday, old] }))).toEqual(
+      service.evaluate(facts({ memberships: [old, boughtToday] })),
+    );
+  });
+
+  it('keeps the old visits for later when the new days plan ends first', () => {
+    const old = pack(2, { endsOn: '2027-02-25' });
+    const monthToday = monthly({ id: PACK_B, startsOn: TODAY, endsOn: '2027-01-22' });
+
+    const evaluation = service.evaluate(facts({ memberships: [old, monthToday] }));
+
+    expect(evaluation).toMatchObject({
+      decision: { result: 'ok', reason: 'active', endsOn: '2027-02-25' },
+      visit: null,
+    });
+  });
+
+  it('uses the old pack in its grace days without a grace warning when a new pack is paid', () => {
+    const inGrace = pack(2, { endsOn: '2026-12-22' });
+
+    const evaluation = service.evaluate(facts({ memberships: [inGrace, boughtToday] }));
+
+    expect(evaluation).toMatchObject({
+      decision: { result: 'ok', reason: 'active', endsOn: '2027-02-21' },
+      visit: { membershipId: PACK_A, visitsLeftAfter: 1 },
+    });
+  });
+
+  it('moves on to the new pack once the old one is used up', () => {
+    const usedUp = pack(0, { endsOn: '2027-01-10' });
+
+    const evaluation = service.evaluate(facts({ memberships: [usedUp, boughtToday] }));
+
+    expect(evaluation).toMatchObject({
+      decision: { result: 'ok', reason: 'active' },
+      visit: { membershipId: PACK_B, visitsLeftAfter: 11 },
+      moves: [],
+    });
+  });
+});
+
+describe('memberStatusFrom: the status follows the packs the door uses', () => {
+  const statusOf = (memberships: EntryMembershipFacts[], today = TODAY) =>
+    memberStatusFrom({ at: AT, today, graceDays: GRACE_DAYS, memberships });
+
+  it.each<[string, EntryMembershipFacts[], string]>([
+    ['nothing paid', [], 'pending'],
+    ['a running monthly', [monthly()], 'active'],
+    ['a used-up pack with nothing after it', [pack(0)], 'unpaid'],
+    [
+      'a pack ending in 3 days with the renewal already paid',
+      [
+        monthly({ endsOn: '2026-12-27' }),
+        monthly({ id: PACK_B, startsOn: '2026-12-28', endsOn: '2027-01-26' }),
+      ],
+      'active',
+    ],
+    [
+      'a used-up pack with the next one paid, which the next scan starts',
+      [pack(0), pack(12, { id: PACK_B, startsOn: '2027-01-16', endsOn: '2027-03-16' })],
+      'active',
+    ],
+    [
+      'a newer pack that ran out while the old one still has visits',
+      [pack(2, { endsOn: '2027-02-02' }), pack(0, { id: PACK_B, startsOn: TODAY })],
+      'active',
+    ],
+    ['a freeze on any pack', [monthly(), monthly({ id: PACK_B, frozenUntil: TODAY })], 'frozen'],
+  ])('%s', (_case, memberships, status) => {
+    expect(statusOf(memberships)).toBe(status);
+  });
+
+  it('stays active on the old pack after a newer, shorter one has ended', () => {
+    const old = pack(1, { startsOn: '2026-11-20', endsOn: '2027-01-30' });
+    const newer = monthly({ id: PACK_B, startsOn: '2026-11-25', endsOn: '2026-12-20' });
+
+    expect(statusOf([old, newer])).toBe('active');
   });
 });
 

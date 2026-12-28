@@ -7,6 +7,7 @@ import {
   REPEAT_WINDOW_SECONDS,
   type CheckinReason,
   type EntryDecision,
+  type MemberStatus,
   type StatusMembership,
 } from '@gym/shared';
 
@@ -27,6 +28,8 @@ export interface EntryFacts {
   memberships: readonly EntryMembershipFacts[];
   override: boolean;
 }
+
+export type PackFacts = Pick<EntryFacts, 'at' | 'today' | 'graceDays' | 'memberships'>;
 
 export interface VisitUse {
   membershipId: string;
@@ -88,6 +91,11 @@ export class CheckinService {
   }
 }
 
+export function memberStatusFrom(facts: PackFacts): MemberStatus {
+  const { today, graceDays } = facts;
+  return memberStatusOn({ today, graceDays, latest: entryPeriodOf(membershipsOn(facts)) });
+}
+
 function turnedAway(decision: EntryDecision): EntryEvaluation {
   return { decision, visit: null, moves: [] };
 }
@@ -99,15 +107,18 @@ function isRepeat({ at, nearestAdmittedAt }: EntryFacts): boolean {
   );
 }
 
-function membershipsOn(facts: EntryFacts): MembershipsToday {
+function membershipsOn(facts: PackFacts): MembershipsToday {
   const packs = facts.memberships
     .filter((membership) => membership.cancelledAt === null && membership.createdAt <= facts.at)
     .map(withoutNegativeVisits)
     .sort(byStartThenId);
   const frozenUntil = latestFreezeFrom(facts.today, packs);
   const started = packs.filter((membership) => membership.startsOn <= facts.today);
-  const current =
-    started.findLast((membership) => isInEffect(membership, facts)) ?? started.at(-1) ?? null;
+  const inEffect = started
+    .filter((membership) => isInEffect(membership, facts))
+    .sort(byEndThenStart);
+  const current = inEffect[0] ?? started.at(-1) ?? null;
+  const longest = inEffect.at(-1) ?? current;
   const later = packs.slice(started.length);
   const [next] = later;
 
@@ -130,8 +141,8 @@ function membershipsOn(facts: EntryFacts): MembershipsToday {
   return {
     deciding: current,
     frozenUntil,
-    paidUntil: current ? paidUntilFrom([current, ...later]) : null,
-    laterPackPaid: later.length > 0,
+    paidUntil: longest ? paidUntilFrom([longest, ...later]) : null,
+    laterPackPaid: later.length > 0 || inEffect.length > 1,
     moves: [],
   };
 }
@@ -160,7 +171,7 @@ function paidUntilFrom([first, ...following]: EntryMembershipFacts[]): string | 
 
 function isInEffect(
   membership: EntryMembershipFacts | null,
-  { today, graceDays }: EntryFacts,
+  { today, graceDays }: Pick<EntryFacts, 'today' | 'graceDays'>,
 ): membership is EntryMembershipFacts {
   return (
     membership !== null &&
@@ -180,12 +191,21 @@ function byStartThenId(a: EntryMembershipFacts, b: EntryMembershipFacts): number
   return a.startsOn.localeCompare(b.startsOn) || a.id.localeCompare(b.id);
 }
 
-function decide(
-  { today, graceDays }: EntryFacts,
-  { deciding, frozenUntil, paidUntil, laterPackPaid }: MembershipsToday,
-): EntryDecision {
-  const entryPeriod =
-    deciding && paidUntil ? { ...deciding, endsOn: paidUntil, frozenUntil } : null;
+function byEndThenStart(a: EntryMembershipFacts, b: EntryMembershipFacts): number {
+  return a.endsOn.localeCompare(b.endsOn) || byStartThenId(a, b);
+}
+
+function entryPeriodOf({
+  deciding,
+  frozenUntil,
+  paidUntil,
+}: MembershipsToday): StatusMembership | null {
+  return deciding && paidUntil ? { ...deciding, endsOn: paidUntil, frozenUntil } : null;
+}
+
+function decide({ today, graceDays }: EntryFacts, memberships: MembershipsToday): EntryDecision {
+  const { deciding, laterPackPaid } = memberships;
+  const entryPeriod = entryPeriodOf(memberships);
   const status = memberStatusOn({ today, graceDays, latest: entryPeriod });
   if (status === 'pending' || entryPeriod === null) {
     return { result: 'denied', reason: 'member_pending' };

@@ -21,6 +21,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, isNull, sql, type SQL } from 'drizzle-orm';
 import { RequestContext } from '../../context/request-context';
 import { DATABASE } from '../../database/database.module';
+import type { EntryMembershipFacts } from '../checkins/checkins.service';
 
 export interface SalePlan {
   id: string;
@@ -54,6 +55,7 @@ export interface NewPayment {
 export type MembershipChange = 'created' | 'renewed' | 'cancelled';
 
 export interface GymClock {
+  now: Date;
   today: string;
   graceDays: number;
 }
@@ -152,6 +154,7 @@ export class PaymentsRepository {
   async clock(tx: Transaction): Promise<GymClock> {
     const [row] = await tx
       .select({
+        now: sql<Date>`now()`.mapWith(memberships.createdAt),
         today: sql<string>`(now() at time zone ${organizations.timeZone})::date::text`,
         graceDays: sql<number>`coalesce(
           (${organizations.settings} ->> 'graceDays')::int,
@@ -194,6 +197,21 @@ export class PaymentsRepository {
     return row ? { ...row, archivedAt: row.archivedAt?.toISOString() ?? null } : null;
   }
 
+  async memberships(tx: Transaction, memberId: string): Promise<EntryMembershipFacts[]> {
+    return tx
+      .select({
+        id: memberships.id,
+        startsOn: memberships.startsOn,
+        endsOn: memberships.endsOn,
+        visitsLeft: memberships.visitsLeft,
+        frozenUntil: memberships.frozenUntil,
+        cancelledAt: memberships.cancelledAt,
+        createdAt: memberships.createdAt,
+      })
+      .from(memberships)
+      .where(and(eq(memberships.orgId, this.context.orgId), eq(memberships.memberId, memberId)));
+  }
+
   async latestMembership(tx: Transaction, memberId: string): Promise<Membership | null> {
     const [row] = await tx
       .select(membershipColumns)
@@ -205,7 +223,7 @@ export class PaymentsRepository {
           isNull(memberships.cancelledAt),
         ),
       )
-      .orderBy(desc(memberships.endsOn), desc(memberships.id))
+      .orderBy(desc(memberships.id))
       .limit(1);
     return row ? toMembership(row) : null;
   }
