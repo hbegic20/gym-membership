@@ -1,0 +1,310 @@
+import {
+  checkins,
+  credentials,
+  DEFAULT_ORGANIZATION_SETTINGS,
+  membershipHistory,
+  memberships,
+  organizations,
+  plans,
+  type Transaction,
+} from '@gym/db';
+import {
+  REPEAT_WINDOW_SECONDS,
+  type Checkin,
+  type CheckinReason,
+  type CheckinResult,
+  type CredentialType,
+  type EntryMembership,
+  type Membership,
+  type ScanCode,
+} from '@gym/shared';
+import { Inject, Injectable } from '@nestjs/common';
+import { and, desc, eq, gt, inArray, isNull, lte, ne, sql, type SQL } from 'drizzle-orm';
+import { RequestContext } from '../../context/request-context';
+import type { EntryMembershipFacts, MembershipMove } from './checkins.service';
+
+export interface ScannedCredentialRow {
+  id: string;
+  memberId: string;
+  type: CredentialType;
+  blocked: boolean;
+  qrSecret: string | null;
+}
+
+export interface ScanClock {
+  now: Date;
+  today: string;
+  graceDays: number;
+}
+
+export interface NewCheckin {
+  memberId: string;
+  membershipId: string | null;
+  credentialId: string;
+  method: CredentialType;
+  result: CheckinResult;
+  reason: CheckinReason | null;
+  visitsLeftAfter: number | null;
+  idempotencyKey: string;
+}
+
+export type StoredCheckin = Checkin & { credentialId: string | null };
+
+export type HistoryChange = 'visit_used' | 'corrected';
+
+const checkinColumns = {
+  id: checkins.id,
+  memberId: checkins.memberId,
+  deviceId: checkins.deviceId,
+  staffId: checkins.staffId,
+  method: checkins.method,
+  result: checkins.result,
+  reason: checkins.reason,
+  visitsLeftAfter: checkins.visitsLeftAfter,
+  overrideOf: checkins.overrideOf,
+  offline: checkins.offline,
+  at: checkins.at,
+};
+
+const membershipColumns = {
+  id: memberships.id,
+  memberId: memberships.memberId,
+  planId: memberships.planId,
+  startsOn: memberships.startsOn,
+  endsOn: memberships.endsOn,
+  visitsLeft: memberships.visitsLeft,
+  frozenUntil: memberships.frozenUntil,
+  cancelledAt: memberships.cancelledAt,
+};
+
+type CheckinRow = Omit<Checkin, 'at'> & { at: Date };
+type MembershipRow = Omit<Membership, 'cancelledAt'> & { cancelledAt: Date | null };
+
+function toCheckin(row: CheckinRow): Checkin {
+  return { ...row, at: row.at.toISOString() };
+}
+
+function toMembership(row: MembershipRow): Membership {
+  return { ...row, cancelledAt: row.cancelledAt?.toISOString() ?? null };
+}
+
+function single<Row>(rows: Row[], what: string): Row {
+  const [row] = rows;
+  if (!row) {
+    throw new Error(`Writing ${what} returned no row.`);
+  }
+  return row;
+}
+
+@Injectable()
+export class CheckinsRepository {
+  constructor(@Inject(RequestContext) private readonly context: RequestContext) {}
+
+  async findCredential(
+    tx: Transaction,
+    scanned: Exclude<ScanCode, { kind: 'invalid' }>,
+  ): Promise<ScannedCredentialRow | null> {
+    const match =
+      scanned.kind === 'qr'
+        ? and(eq(credentials.type, 'qr'), eq(credentials.qrHandle, scanned.handle))
+        : and(ne(credentials.type, 'qr'), eq(credentials.code, scanned.code));
+    return this.credentialWhere(tx, match);
+  }
+
+  async credentialById(tx: Transaction, id: string): Promise<ScannedCredentialRow | null> {
+    return this.credentialWhere(tx, eq(credentials.id, id));
+  }
+
+  async findByIdempotencyKey(tx: Transaction, key: string): Promise<StoredCheckin | null> {
+    const [row] = await tx
+      .select({ ...checkinColumns, credentialId: checkins.credentialId })
+      .from(checkins)
+      .where(and(eq(checkins.orgId, this.context.orgId), eq(checkins.idempotencyKey, key)))
+      .limit(1);
+    return row ? { ...toCheckin(row), credentialId: row.credentialId } : null;
+  }
+
+  async clock(tx: Transaction): Promise<ScanClock> {
+    const [row] = await tx
+      .select({
+        now: sql<Date>`now()`.mapWith(checkins.at),
+        today: sql<string>`(now() at time zone ${organizations.timeZone})::date::text`,
+        graceDays: sql<number>`coalesce(
+          (${organizations.settings} ->> 'graceDays')::int,
+          ${DEFAULT_ORGANIZATION_SETTINGS.graceDays}
+        )`.mapWith(Number),
+      })
+      .from(organizations)
+      .where(eq(organizations.id, this.context.orgId));
+    if (!row) {
+      throw new Error('The gym of the request context does not exist.');
+    }
+    return row;
+  }
+
+  async nearestAdmitted(tx: Transaction, memberId: string, at: Date): Promise<Checkin | null> {
+    const window = sql`make_interval(secs => ${REPEAT_WINDOW_SECONDS})`;
+    const [row] = await tx
+      .select(checkinColumns)
+      .from(checkins)
+      .where(
+        and(
+          eq(checkins.orgId, this.context.orgId),
+          eq(checkins.memberId, memberId),
+          inArray(checkins.result, ['ok', 'warn']),
+          sql`${checkins.at} > ${at}::timestamptz - ${window}`,
+          sql`${checkins.at} < ${at}::timestamptz + ${window}`,
+        ),
+      )
+      .orderBy(sql`abs(extract(epoch from ${checkins.at} - ${at}::timestamptz))`, desc(checkins.id))
+      .limit(1);
+    return row ? toCheckin(row) : null;
+  }
+
+  async memberships(tx: Transaction, memberId: string): Promise<EntryMembershipFacts[]> {
+    return tx
+      .select({
+        id: memberships.id,
+        startsOn: memberships.startsOn,
+        endsOn: memberships.endsOn,
+        visitsLeft: memberships.visitsLeft,
+        frozenUntil: memberships.frozenUntil,
+        cancelledAt: memberships.cancelledAt,
+        createdAt: memberships.createdAt,
+      })
+      .from(memberships)
+      .where(this.ofMember(memberId));
+  }
+
+  async findMembership(tx: Transaction, id: string): Promise<Membership | null> {
+    const [row] = await tx
+      .select(membershipColumns)
+      .from(memberships)
+      .where(this.membershipById(id))
+      .limit(1);
+    return row ? toMembership(row) : null;
+  }
+
+  async movePack(tx: Transaction, move: MembershipMove): Promise<Membership> {
+    const rows = await tx
+      .update(memberships)
+      .set({ startsOn: move.startsOn, endsOn: move.endsOn })
+      .where(and(this.membershipById(move.membershipId), isNull(memberships.cancelledAt)))
+      .returning(membershipColumns);
+    return toMembership(single(rows, 'a moved membership'));
+  }
+
+  async useVisit(tx: Transaction, id: string): Promise<Membership> {
+    const rows = await tx
+      .update(memberships)
+      .set({ visitsLeft: sql`${memberships.visitsLeft} - 1` })
+      .where(and(this.membershipById(id), gt(memberships.visitsLeft, 0)))
+      .returning(membershipColumns);
+    return toMembership(single(rows, 'a used visit'));
+  }
+
+  async recordHistory(
+    tx: Transaction,
+    membership: Membership,
+    change: HistoryChange,
+  ): Promise<void> {
+    const { planId, startsOn, endsOn, visitsLeft, frozenUntil, cancelledAt } = membership;
+    await tx.insert(membershipHistory).values({
+      orgId: this.context.orgId,
+      membershipId: membership.id,
+      change,
+      changedByDeviceId: this.deviceId(),
+      snapshot: { planId, startsOn, endsOn, visitsLeft, frozenUntil, cancelledAt },
+    });
+  }
+
+  async insertCheckin(tx: Transaction, values: NewCheckin): Promise<Checkin> {
+    const rows = await tx
+      .insert(checkins)
+      .values({
+        ...values,
+        reason: this.storedReason(values.reason),
+        orgId: this.context.orgId,
+        deviceId: this.deviceId(),
+      })
+      .returning(checkinColumns);
+    return toCheckin(single(rows, 'a check-in'));
+  }
+
+  async latestMembership(tx: Transaction, memberId: string): Promise<Membership | null> {
+    const [row] = await tx
+      .select(membershipColumns)
+      .from(memberships)
+      .where(and(this.ofMember(memberId), isNull(memberships.cancelledAt)))
+      .orderBy(desc(memberships.endsOn), desc(memberships.id))
+      .limit(1);
+    return row ? toMembership(row) : null;
+  }
+
+  async entryMembership(
+    tx: Transaction,
+    memberId: string,
+    today: string,
+  ): Promise<EntryMembership | null> {
+    const [row] = await tx
+      .select({
+        planName: plans.name,
+        planType: plans.type,
+        endsOn: memberships.endsOn,
+        visitsLeft: memberships.visitsLeft,
+      })
+      .from(memberships)
+      .innerJoin(plans, and(eq(plans.orgId, memberships.orgId), eq(plans.id, memberships.planId)))
+      .where(
+        and(
+          this.ofMember(memberId),
+          isNull(memberships.cancelledAt),
+          lte(memberships.startsOn, today),
+        ),
+      )
+      .orderBy(desc(memberships.startsOn), desc(memberships.id))
+      .limit(1);
+    return row ?? null;
+  }
+
+  private async credentialWhere(
+    tx: Transaction,
+    match: SQL | undefined,
+  ): Promise<ScannedCredentialRow | null> {
+    const [row] = await tx
+      .select({
+        id: credentials.id,
+        memberId: credentials.memberId,
+        type: credentials.type,
+        blocked: sql<boolean>`${credentials.blockedAt} is not null`,
+        qrSecret: credentials.qrSecret,
+      })
+      .from(credentials)
+      .where(and(eq(credentials.orgId, this.context.orgId), match))
+      .limit(1);
+    return row ?? null;
+  }
+
+  private storedReason(reason: CheckinReason | null): CheckinReason {
+    if (!reason) {
+      throw new Error('A stored check-in needs a reason.');
+    }
+    return reason;
+  }
+
+  private deviceId(): string {
+    const deviceId = this.context.deviceId;
+    if (!deviceId) {
+      throw new Error('A scan needs a paired device in the request context.');
+    }
+    return deviceId;
+  }
+
+  private ofMember(memberId: string): SQL | undefined {
+    return and(eq(memberships.orgId, this.context.orgId), eq(memberships.memberId, memberId));
+  }
+
+  private membershipById(id: string): SQL | undefined {
+    return and(eq(memberships.orgId, this.context.orgId), eq(memberships.id, id));
+  }
+}

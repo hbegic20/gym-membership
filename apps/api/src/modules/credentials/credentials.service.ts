@@ -66,7 +66,11 @@ export class CredentialsService {
 
   async block(id: string, input: BlockCredentialInput): Promise<Credential> {
     return this.db.transaction(async (tx) => {
-      const credential = await this.credentials.findForUpdate(tx, id);
+      const memberId = await this.credentials.memberIdOf(tx, id);
+      if (memberId) {
+        await this.lockMember(tx, memberId);
+      }
+      const credential = memberId ? await this.credentials.findForUpdate(tx, id) : null;
       if (!credential) {
         throw new AppError('CREDENTIAL_NOT_FOUND', 404, 'This credential does not exist.');
       }

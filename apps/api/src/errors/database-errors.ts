@@ -42,6 +42,11 @@ const CONSTRAINT_ERRORS: Record<string, { code: ErrorCode; status: number; messa
     status: 409,
     message: 'This idempotency key was already used.',
   },
+  checkins_org_id_idempotency_key_unique: {
+    code: 'IDEMPOTENCY_KEY_REUSED',
+    status: 409,
+    message: 'This idempotency key was already used.',
+  },
 };
 
 function postgresErrorOf(error: unknown): PostgresError | null {
