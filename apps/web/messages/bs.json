@@ -51,7 +51,7 @@
     "title": "Recepcija"
   },
   "checkin": {
-    "scanLabel": "Skeniraj karticu ili QR kod",
+    "scanLabel": "Skeniranje kartice ili QR koda",
     "scanHint": "Polje je uvijek spremno. Kod kartice se može i ukucati, pa Enter.",
     "waiting": "Čeka se skeniranje",
     "checking": "Provjera…",
@@ -59,6 +59,7 @@
       "ok": "Ulaz dozvoljen",
       "warn": "Ulaz dozvoljen uz napomenu",
       "denied": "Ulaz odbijen",
+      "pending": "Još nije aktivirano",
       "repeat": "Ulaz je već evidentiran",
       "unknown": "Nepoznata kartica ili kod"
     },
@@ -67,7 +68,7 @@
       "expiring_soon": "Ističe uskoro: plaćeno do {date}",
       "in_grace_period": "Isteklo {date}, još traju dani odgode",
       "few_visits_left": "Malo preostalih dolazaka: vrijeme za obnovu",
-      "member_pending": "Još nije aktivirano: evidentirati prvu uplatu",
+      "member_pending": "Evidentirati prvu uplatu za aktivaciju članarine",
       "membership_frozen": "Članarina je zamrznuta",
       "membership_expired": "Isteklo {date}",
       "no_visits_left": "Nema preostalih dolazaka: evidentirati novu uplatu",
@@ -76,12 +77,15 @@
       "staff_override": "Propušteno od strane osoblja"
     },
     "frozenUntil": "Zamrznuto do {date}",
-    "unknownHint": "Kartica nije registrovana u ovoj teretani. Provjeriti karticu na profilu člana.",
+    "unknownHint": "Ovaj kod nije registrovan u ovoj teretani. Pronaći člana i dodati karticu na profilu člana.",
+    "code": "Kod: {code}",
     "repeatAt": "Ulaz evidentiran u {time}",
     "plan": "Paket: {plan}",
     "visitsLeft": "Preostalo dolazaka: {count}",
     "recent": "Nedavna skeniranja",
     "noConnection": "Nema veze sa serverom. Skenirati ponovo.",
+    "deviceCheckFailed": "Nije bilo moguće provjeriti da li je ovaj računar postavljen.",
+    "retry": "Pokušaj ponovo",
     "letIn": "Ipak propusti",
     "override": {
       "title": "Ipak propustiti: {name}?",
@@ -94,10 +98,10 @@
       "close": "Zatvori"
     },
     "pairing": {
-      "title": "Postavi ovaj računar za skeniranje",
+      "title": "Postavljanje računara za skeniranje",
       "description": "Skener radi samo na računaru koji je vlasnik postavio. To se radi jednom po računaru.",
       "name": "Naziv ovog računara",
-      "nameHint": "Na primjer: Recepcija",
+      "nameHint": "Prikazuje se na vlasnikovom popisu uređaja",
       "defaultName": "Recepcija",
       "nameInvalid": "Upisati naziv ovog računara.",
       "submit": "Postavi računar",

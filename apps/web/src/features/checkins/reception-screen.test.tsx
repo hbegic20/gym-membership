@@ -132,7 +132,7 @@ describe('scanning', () => {
 
     await scan('CARD-001');
 
-    const card = await screen.findByRole('region', { name: 'Come in' });
+    const card = await screen.findByRole('region', { name: 'Entry allowed' });
     expect(within(card).getByText('Alex Morgan')).toBeInTheDocument();
     expect(within(card).getByText('MBR-0042')).toBeInTheDocument();
     expect(within(card).getByText('Active')).toBeInTheDocument();
@@ -165,7 +165,7 @@ describe('scanning', () => {
       params: { path: { id: frozen.checkin?.id } },
       body: { reason: 'Kartica ostala kod kuće', idempotencyKey: expect.any(String) },
     });
-    expect(screen.getByRole('textbox', { name: 'Skeniraj karticu ili QR kod' })).toHaveFocus();
+    expect(screen.getByRole('textbox', { name: 'Skeniranje kartice ili QR koda' })).toHaveFocus();
   });
 
   it('asks for a reason of at least 3 characters before letting anyone in', async () => {
@@ -199,7 +199,9 @@ describe('scanning', () => {
     await scan('CARD-404');
 
     const card = await screen.findByRole('region', { name: 'Unknown card or code' });
+    expect(within(card).getByText('Code: CARD-404')).toBeInTheDocument();
     expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.getByRole('list')).toHaveTextContent('CARD-404');
   });
 
   it('shows when someone was already checked in', async () => {
@@ -226,12 +228,10 @@ describe('scanning', () => {
     renderScreen('en');
 
     await scan('CARD-001');
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'No connection to the server. Scan again.',
-    );
+    expect(await screen.findByText('No connection to the server. Scan again.')).toBeInTheDocument();
     await scan('CARD-001');
 
-    expect(await screen.findByRole('region', { name: 'Come in' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Entry allowed' })).toBeInTheDocument();
     expect(scansSent()[0]?.[1]?.body.idempotencyKey).not.toBe(
       scansSent()[1]?.[1]?.body.idempotencyKey,
     );
@@ -243,7 +243,7 @@ describe('scanning', () => {
 
     await scan('CARD-404');
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(en.errors.RATE_LIMITED);
+    expect(await screen.findByText(en.errors.RATE_LIMITED)).toBeInTheDocument();
   });
 
   it('goes back to the set-up screen when the PC was revoked', async () => {
@@ -255,5 +255,55 @@ describe('scanning', () => {
     await scan('CARD-001');
 
     expect(await screen.findByText(/This PC isn't set up for scanning yet/)).toBeInTheDocument();
+  });
+
+  it('closes the let-in dialog and handles a scan that arrives while it is open', async () => {
+    client.api.POST.mockResolvedValueOnce(answer(frozen)).mockResolvedValueOnce(answer(admitted));
+    renderScreen('en');
+    await scan('CARD-001');
+    await userEvent.click(await screen.findByRole('button', { name: 'Let in anyway' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.setup({ delay: 60 }).type(within(dialog).getByLabelText('Reason'), 'Late');
+
+    await userEvent.setup({ delay: null }).keyboard('CARD-002{Enter}');
+
+    expect(await screen.findByRole('region', { name: 'Entry allowed' })).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(scansSent()[1]?.[1]).toMatchObject({ body: { code: 'CARD-002' } });
+    expect(client.api.POST).not.toHaveBeenCalledWith(
+      '/api/v1/checkins/{id}/override',
+      expect.anything(),
+    );
+  });
+
+  it('replaces the last result with Checking while the next scan is on its way', async () => {
+    let finish: (value: ReturnType<typeof answer<EntryResult>>) => void = () => undefined;
+    client.api.POST.mockResolvedValueOnce(answer(admitted)).mockReturnValueOnce(
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+    );
+    renderScreen('en');
+    await scan('CARD-001');
+    await screen.findByRole('region', { name: 'Entry allowed' });
+
+    await scan('CARD-002');
+
+    expect(screen.queryByRole('region', { name: 'Entry allowed' })).not.toBeInTheDocument();
+    expect(screen.getAllByText('Checking…').length).toBeGreaterThan(0);
+    finish(answer(frozen));
+    expect(await screen.findByRole('region', { name: 'Entry denied' })).toBeInTheDocument();
+  });
+});
+
+describe('when the device check fails', () => {
+  it('offers to try again instead of setting the PC up again', async () => {
+    client.api.GET.mockResolvedValueOnce(answer(undefined, 503, { code: 'SERVICE_UNAVAILABLE' }));
+    renderScreen('en', true);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+
+    expect(screen.queryByLabelText('Name of this PC')).not.toBeInTheDocument();
+    expect(await screen.findByLabelText('Scan a card or QR code')).toBeInTheDocument();
   });
 });

@@ -3,7 +3,7 @@
 import { formatDate, formatMemberNumber, formatTime, type EntryResult } from '@gym/shared';
 import { Button, cn, StatusBadge } from '@gym/ui';
 import { useLocale, useTranslations } from 'next-intl';
-import { entryTone, initialsOf, mayLetIn, RESULT_WORD, type EntryTone } from './entry-view';
+import { entryTone, initialsOf, mayLetIn, type EntryTone } from './entry-view';
 
 const TONE_STYLES: Record<EntryTone, { panel: string; dot: string }> = {
   ok: { panel: 'border-ok-line bg-ok-bg2', dot: 'bg-ok-dot' },
@@ -31,7 +31,15 @@ function useReasonText(result: EntryResult): string | null {
   return t(`reasons.${decision.reason}`, { date: endsOn ? formatDate(endsOn, locale) : '' });
 }
 
-export function EntryCard({ result, onLetIn }: { result: EntryResult; onLetIn: () => void }) {
+export function EntryCard({
+  result,
+  code,
+  onLetIn,
+}: {
+  result: EntryResult;
+  code: string;
+  onLetIn: () => void;
+}) {
   const t = useTranslations();
   const tone = entryTone(result);
   const styles = TONE_STYLES[tone];
@@ -42,24 +50,26 @@ export function EntryCard({ result, onLetIn }: { result: EntryResult; onLetIn: (
     <section
       aria-labelledby="entry-result"
       data-tone={tone}
-      className={cn('flex flex-col gap-4 rounded-xl border-2 p-6', styles.panel)}
+      className={cn('flex flex-col gap-3 rounded-xl border-2 p-5', styles.panel)}
     >
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className={cn('size-4 shrink-0 rounded-pill', styles.dot)} />
         <h2 id="entry-result" className="font-display text-title-1 text-ink">
-          {t(`checkin.results.${RESULT_WORD[tone]}`)}
+          {t(`checkin.results.${tone}`)}
         </h2>
       </div>
       {member ? (
         <div className="flex items-center gap-4">
           <span
             aria-hidden="true"
-            className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-surface font-display text-title-1 text-ink"
+            className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-surface font-display text-title-2 text-ink"
           >
             {initialsOf(member.name)}
           </span>
           <div className="flex min-w-0 flex-col gap-1">
-            <p className="truncate font-display text-title-2 text-ink">{member.name}</p>
+            <p title={member.name} className="truncate font-display text-title-2 text-ink">
+              {member.name}
+            </p>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-code text-text2">
                 {formatMemberNumber(member.memberNumber)}
@@ -69,7 +79,10 @@ export function EntryCard({ result, onLetIn }: { result: EntryResult; onLetIn: (
           </div>
         </div>
       ) : (
-        <p className="text-body text-text2">{t('checkin.unknownHint')}</p>
+        <div className="flex flex-col gap-1">
+          <p className="text-code text-ink">{t('checkin.code', { code })}</p>
+          <p className="text-body text-text2">{t('checkin.unknownHint')}</p>
+        </div>
       )}
       {reason ? <p className="text-heading text-ink">{reason}</p> : null}
       {member && membership ? (

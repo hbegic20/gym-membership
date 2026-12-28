@@ -6,7 +6,7 @@ import { LOCALES, t, useLocale, type Locale } from '../support/i18n';
 import { createMember } from '../support/members';
 import { api, ownerState } from '../support/session';
 
-test.use({ storageState: ownerState });
+test.use({ storageState: ownerState, viewport: { width: 1366, height: 650 } });
 
 async function memberWithCard(
   page: Page,
@@ -63,19 +63,22 @@ for (const locale of LOCALES) {
     await expect(admitted).toContainText(paid.member.name);
     await expect(admitted).toContainText(t(locale, 'statuses.active'));
     await expectNoA11yViolations(page);
-    expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(
-      768,
-    );
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight),
+    ).toBe(true);
 
     await page.keyboard.type(pending.card);
     await page.keyboard.press('Enter');
-    const denied = page.getByRole('region', { name: t(locale, 'checkin.results.denied') });
-    await expect(denied).toContainText(t(locale, 'checkin.reasons.member_pending'));
-    await denied.getByRole('button', { name: t(locale, 'checkin.letIn') }).click();
+    const pendingCard = page.getByRole('region', { name: t(locale, 'checkin.results.pending') });
+    await expect(pendingCard).toContainText(t(locale, 'checkin.reasons.member_pending'));
+    await pendingCard.getByRole('button', { name: t(locale, 'checkin.letIn') }).click();
 
     const dialog = page.getByRole('dialog');
     await expectNoA11yViolations(page);
     await dialog.getByLabel(t(locale, 'checkin.override.reason')).fill('E2E first visit');
+    expect(
+      await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight),
+    ).toBe(true);
     await dialog.getByRole('button', { name: t(locale, 'checkin.override.confirm') }).click();
 
     await expect(dialog).toBeHidden();

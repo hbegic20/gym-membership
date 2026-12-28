@@ -2,15 +2,6 @@ import type { EntryResult } from '@gym/shared';
 
 export type EntryTone = 'ok' | 'warn' | 'denied' | 'pending' | 'repeat' | 'unknown';
 
-export const RESULT_WORD: Record<EntryTone, 'ok' | 'warn' | 'denied' | 'repeat' | 'unknown'> = {
-  ok: 'ok',
-  warn: 'warn',
-  denied: 'denied',
-  pending: 'denied',
-  repeat: 'repeat',
-  unknown: 'unknown',
-};
-
 export function entryTone({ decision, member }: EntryResult): EntryTone {
   if (member === null) {
     return 'unknown';
