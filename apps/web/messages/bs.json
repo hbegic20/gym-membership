@@ -48,8 +48,62 @@
     }
   },
   "reception": {
-    "title": "Recepcija",
-    "comingSoon": "Ovdje će biti skener i današnji dolasci."
+    "title": "Recepcija"
+  },
+  "checkin": {
+    "scanLabel": "Skeniraj karticu ili QR kod",
+    "scanHint": "Polje je uvijek spremno. Kod kartice se može i ukucati, pa Enter.",
+    "waiting": "Čeka se skeniranje",
+    "checking": "Provjera…",
+    "results": {
+      "ok": "Ulaz dozvoljen",
+      "warn": "Ulaz dozvoljen uz napomenu",
+      "denied": "Ulaz odbijen",
+      "repeat": "Ulaz je već evidentiran",
+      "unknown": "Nepoznata kartica ili kod"
+    },
+    "reasons": {
+      "active": "Plaćeno do {date}",
+      "expiring_soon": "Ističe uskoro: plaćeno do {date}",
+      "in_grace_period": "Isteklo {date}, još traju dani odgode",
+      "few_visits_left": "Malo preostalih dolazaka: vrijeme za obnovu",
+      "member_pending": "Još nije aktivirano: evidentirati prvu uplatu",
+      "membership_frozen": "Članarina je zamrznuta",
+      "membership_expired": "Isteklo {date}",
+      "no_visits_left": "Nema preostalih dolazaka: evidentirati novu uplatu",
+      "code_blocked": "Ova kartica ili kod je blokiran",
+      "code_expired": "Stari QR kod: član treba ponovo otvoriti aplikaciju",
+      "staff_override": "Propušteno od strane osoblja"
+    },
+    "frozenUntil": "Zamrznuto do {date}",
+    "unknownHint": "Kartica nije registrovana u ovoj teretani. Provjeriti karticu na profilu člana.",
+    "repeatAt": "Ulaz evidentiran u {time}",
+    "plan": "Paket: {plan}",
+    "visitsLeft": "Preostalo dolazaka: {count}",
+    "recent": "Nedavna skeniranja",
+    "noConnection": "Nema veze sa serverom. Skenirati ponovo.",
+    "letIn": "Ipak propusti",
+    "override": {
+      "title": "Ipak propustiti: {name}?",
+      "description": "Ulaz se evidentira s imenom osoblja i razlogom. Ako ima preostalih dolazaka, jedan se troši.",
+      "reason": "Razlog",
+      "reasonHint": "Najmanje 3 znaka, na primjer: kartica ostala kod kuće",
+      "reasonInvalid": "Upisati razlog od najmanje 3 znaka.",
+      "confirm": "Propusti",
+      "cancel": "Odustani",
+      "close": "Zatvori"
+    },
+    "pairing": {
+      "title": "Postavi ovaj računar za skeniranje",
+      "description": "Skener radi samo na računaru koji je vlasnik postavio. To se radi jednom po računaru.",
+      "name": "Naziv ovog računara",
+      "nameHint": "Na primjer: Recepcija",
+      "defaultName": "Recepcija",
+      "nameInvalid": "Upisati naziv ovog računara.",
+      "submit": "Postavi računar",
+      "askOwner": "Ovaj računar još nije postavljen za skeniranje. Vlasnik se jednom prijavi ovdje i postavi ga.",
+      "failed": "Postavljanje računara nije uspjelo. Pokušati ponovo."
+    }
   },
   "member": {
     "title": "Moja članarina",

@@ -48,8 +48,62 @@
     }
   },
   "reception": {
-    "title": "Reception",
-    "comingSoon": "The scanner and today's entries will appear here."
+    "title": "Reception"
+  },
+  "checkin": {
+    "scanLabel": "Scan a card or QR code",
+    "scanHint": "The field is always ready. A card code can also be typed, then Enter.",
+    "waiting": "Waiting for a scan",
+    "checking": "Checking…",
+    "results": {
+      "ok": "Come in",
+      "warn": "Come in, with a note",
+      "denied": "Not allowed in",
+      "repeat": "Already checked in",
+      "unknown": "Unknown card or code"
+    },
+    "reasons": {
+      "active": "Paid until {date}",
+      "expiring_soon": "Expires soon: paid until {date}",
+      "in_grace_period": "Expired on {date}, still inside the grace days",
+      "few_visits_left": "Few visits left: time to renew",
+      "member_pending": "Not activated yet: record the first payment",
+      "membership_frozen": "Membership frozen",
+      "membership_expired": "Expired on {date}",
+      "no_visits_left": "No visits left: record a new payment",
+      "code_blocked": "This card or code is blocked",
+      "code_expired": "Old QR code: the member should open the app again",
+      "staff_override": "Let in by staff"
+    },
+    "frozenUntil": "Frozen until {date}",
+    "unknownHint": "The card isn't registered in this gym. Check the member's card on their profile.",
+    "repeatAt": "Entry recorded at {time}",
+    "plan": "Plan: {plan}",
+    "visitsLeft": "Visits left: {count}",
+    "recent": "Recent scans",
+    "noConnection": "No connection to the server. Scan again.",
+    "letIn": "Let in anyway",
+    "override": {
+      "title": "Let {name} in anyway?",
+      "description": "The entry is saved with your name and the reason. If visits are left, one is used.",
+      "reason": "Reason",
+      "reasonHint": "At least 3 characters, for example: card left at home",
+      "reasonInvalid": "Write a reason of at least 3 characters.",
+      "confirm": "Let in",
+      "cancel": "Cancel",
+      "close": "Close"
+    },
+    "pairing": {
+      "title": "Set up this PC for scanning",
+      "description": "The scanner works only on a PC the owner has set up. This is done once per PC.",
+      "name": "Name of this PC",
+      "nameHint": "For example: Front desk",
+      "defaultName": "Front desk",
+      "nameInvalid": "Write a name for this PC.",
+      "submit": "Set up this PC",
+      "askOwner": "This PC isn't set up for scanning yet. The owner signs in here once and sets it up.",
+      "failed": "Setting up this PC didn't work. Try again."
+    }
   },
   "member": {
     "title": "My membership",
