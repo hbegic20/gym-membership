@@ -101,7 +101,12 @@ function setup({
     findByIdempotencyKey: vi.fn(async () => earlier),
     clock: vi.fn(async () => ({ now: NOW, today: TODAY, graceDays: 3 })),
     nearestAdmitted: vi.fn(async () => nearest),
-    memberships: vi.fn(async () => memberships),
+    memberships: vi.fn(async () =>
+      memberships.map((facts) => {
+        const { startsOn, endsOn, visitsLeft } = stored.get(facts.id) ?? facts;
+        return { ...facts, startsOn, endsOn, visitsLeft };
+      }),
+    ),
     findMembership: vi.fn(async (_tx: Transaction, id: string) => stored.get(id) ?? null),
     movePack: vi.fn(
       async (
@@ -128,7 +133,6 @@ function setup({
       writes.push('checkin');
       return checkinOf(values);
     }),
-    latestMembership: vi.fn(async () => [...stored.values()].at(-1) ?? null),
     entryMembership: vi.fn(async () => null),
   };
   const members = {

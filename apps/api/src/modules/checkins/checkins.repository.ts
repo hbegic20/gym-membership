@@ -231,20 +231,11 @@ export class CheckinsRepository {
     return toCheckin(single(rows, 'a check-in'));
   }
 
-  async latestMembership(tx: Transaction, memberId: string): Promise<Membership | null> {
-    const [row] = await tx
-      .select(membershipColumns)
-      .from(memberships)
-      .where(and(this.ofMember(memberId), isNull(memberships.cancelledAt)))
-      .orderBy(desc(memberships.endsOn), desc(memberships.id))
-      .limit(1);
-    return row ? toMembership(row) : null;
-  }
-
   async entryMembership(
     tx: Transaction,
     memberId: string,
     today: string,
+    usedMembershipId: string | null,
   ): Promise<EntryMembership | null> {
     const [row] = await tx
       .select({
@@ -259,7 +250,9 @@ export class CheckinsRepository {
         and(
           this.ofMember(memberId),
           isNull(memberships.cancelledAt),
-          lte(memberships.startsOn, today),
+          usedMembershipId
+            ? eq(memberships.id, usedMembershipId)
+            : lte(memberships.startsOn, today),
         ),
       )
       .orderBy(desc(memberships.startsOn), desc(memberships.id))
