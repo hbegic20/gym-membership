@@ -75,6 +75,21 @@ for (const locale of LOCALES) {
 
     const dialog = page.getByRole('dialog');
     await expectNoA11yViolations(page);
+    await dialog.getByLabel(t(locale, 'checkin.override.reason')).fill('E2E wrong person');
+    await dialog.getByRole('button', { name: t(locale, 'checkin.override.confirm') }).focus();
+    await page.keyboard.type(paid.card, { delay: 5 });
+    await page.keyboard.press('Enter');
+    await expect(dialog).toBeHidden();
+    await expect(
+      page.getByRole('region', { name: t(locale, 'checkin.results.repeat') }),
+    ).toContainText(paid.member.name);
+
+    await page.keyboard.type(pending.card);
+    await page.keyboard.press('Enter');
+    await page
+      .getByRole('region', { name: t(locale, 'checkin.results.pending') })
+      .getByRole('button', { name: t(locale, 'checkin.letIn') })
+      .click();
     await dialog.getByLabel(t(locale, 'checkin.override.reason')).fill('E2E first visit');
     expect(
       await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight),
