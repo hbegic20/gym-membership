@@ -2,15 +2,19 @@ import {
   checkins,
   credentials,
   DEFAULT_ORGANIZATION_SETTINGS,
+  members,
   membershipHistory,
   memberships,
   organizations,
   plans,
+  type Database,
   type Transaction,
 } from '@gym/db';
 import {
   REPEAT_WINDOW_SECONDS,
   type Checkin,
+  type CheckinListItem,
+  type CheckinListQuery,
   type CheckinMethod,
   type CheckinReason,
   type CheckinResult,
@@ -22,6 +26,7 @@ import {
 import { Inject, Injectable } from '@nestjs/common';
 import { and, desc, eq, gt, inArray, isNull, lte, ne, sql, type SQL } from 'drizzle-orm';
 import { RequestContext } from '../../context/request-context';
+import { DATABASE } from '../../database/database.module';
 import type { EntryMembershipFacts, MembershipMove } from './checkins.service';
 
 export interface ScannedCredentialRow {
@@ -64,6 +69,13 @@ export interface OverridableCheckin {
 }
 
 export type StoredCheckin = Checkin & { credentialId: string | null };
+
+export type CheckinPageQuery = Omit<CheckinListQuery, 'cursor'> & { afterId?: string | undefined };
+
+export interface CheckinPage {
+  items: CheckinListItem[];
+  nextAfterId: string | null;
+}
 
 export type HistoryChange = 'visit_used' | 'corrected';
 
@@ -113,7 +125,36 @@ function single<Row>(rows: Row[], what: string): Row {
 
 @Injectable()
 export class CheckinsRepository {
-  constructor(@Inject(RequestContext) private readonly context: RequestContext) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(RequestContext) private readonly context: RequestContext,
+  ) {}
+
+  async list(query: CheckinPageQuery): Promise<CheckinPage> {
+    const rows = await this.db
+      .select({ ...checkinColumns, memberName: members.name, memberNumber: members.memberNumber })
+      .from(checkins)
+      .innerJoin(members, and(eq(members.orgId, checkins.orgId), eq(members.id, checkins.memberId)))
+      .where(
+        and(
+          eq(checkins.orgId, this.context.orgId),
+          query.memberId ? eq(checkins.memberId, query.memberId) : undefined,
+          query.result ? eq(checkins.result, query.result) : undefined,
+          query.date ? this.onDay(query.date) : undefined,
+          query.afterId ? this.after(query.afterId) : undefined,
+        ),
+      )
+      .orderBy(desc(checkins.at), desc(checkins.id))
+      .limit(query.limit + 1);
+    const items = rows.slice(0, query.limit).map(({ memberName, memberNumber, ...row }) => ({
+      ...toCheckin(row),
+      member: { name: memberName, memberNumber },
+    }));
+    return {
+      items,
+      nextAfterId: rows.length > query.limit ? (items.at(-1)?.id ?? null) : null,
+    };
+  }
 
   async findCredential(
     tx: Transaction,
@@ -325,6 +366,20 @@ export class CheckinsRepository {
       throw new Error('A stored check-in needs a reason.');
     }
     return reason;
+  }
+
+  private onDay(date: string): SQL {
+    const timeZone = sql`(select ${organizations.timeZone} from ${organizations} where ${organizations.id} = ${this.context.orgId})`;
+    const dayStart = (day: SQL) => sql`(${day})::timestamp at time zone ${timeZone}`;
+    return sql`${checkins.at} >= ${dayStart(sql`${date}::date`)}
+      and ${checkins.at} < ${dayStart(sql`${date}::date + 1`)}`;
+  }
+
+  private after(id: string): SQL {
+    return sql`(${checkins.at}, ${checkins.id}) < (
+      select previous.at, previous.id from ${checkins} as previous
+      where previous.org_id = ${this.context.orgId} and previous.id = ${id}::uuid
+    )`;
   }
 
   private ofMember(memberId: string): SQL | undefined {
