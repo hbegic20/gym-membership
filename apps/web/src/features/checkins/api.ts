@@ -1,9 +1,15 @@
-import type { CurrentDevice, Device, EntryResult } from '@gym/shared';
+import { calendarToday, type CurrentDevice, type Device, type EntryResult } from '@gym/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from '@/lib/api/client';
 import { toApiError } from '@/lib/api/errors';
 
 export const currentDeviceKey = ['devices', 'current'] as const;
+
+export const recentCheckinsKey = ['checkins', 'recent'] as const;
+
+export const RECENT_LIMIT = 5;
+
+const RECENT_REFRESH_MS = 30_000;
 
 export function useCurrentDevice() {
   return useQuery({
@@ -67,6 +73,23 @@ export function useOverride() {
         throw toApiError(error, response.status);
       }
       return data;
+    },
+  });
+}
+
+export function useRecentCheckins() {
+  return useQuery({
+    queryKey: recentCheckinsKey,
+    refetchInterval: RECENT_REFRESH_MS,
+    queryFn: async ({ signal }) => {
+      const { data, error, response } = await api.GET('/api/v1/checkins', {
+        params: { query: { date: calendarToday(), limit: RECENT_LIMIT } },
+        signal,
+      });
+      if (!data) {
+        throw toApiError(error, response.status);
+      }
+      return data.items;
     },
   });
 }

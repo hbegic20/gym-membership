@@ -1,6 +1,11 @@
-import type { CurrentDevice, EntryResult } from '@gym/shared';
+import {
+  calendarToday,
+  type CheckinListItem,
+  type CurrentDevice,
+  type EntryResult,
+} from '@gym/shared';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { NextIntlClientProvider } from 'next-intl';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -95,9 +100,19 @@ function scansSent() {
   return client.api.POST.mock.calls.filter(([path]) => path === '/api/v1/checkins/scan');
 }
 
+function serverAnswers(recent: CheckinListItem[] = []) {
+  client.api.GET.mockImplementation(async (path: string) =>
+    path === '/api/v1/checkins' ? answer({ items: recent, nextCursor: null }) : answer(DEVICE),
+  );
+}
+
+function recentCalls() {
+  return client.api.GET.mock.calls.filter(([path]) => path === '/api/v1/checkins');
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
-  client.api.GET.mockResolvedValue(answer(DEVICE));
+  serverAnswers();
 });
 
 describe('setting up the PC', () => {
@@ -140,7 +155,6 @@ describe('scanning', () => {
     expect(within(card).getByText('Visits left: 9')).toBeInTheDocument();
     expect(within(card).queryByRole('button')).not.toBeInTheDocument();
     expect(scansSent()[0]?.[1]).toMatchObject({ body: { code: 'CARD-001' } });
-    expect(screen.getByRole('list')).toHaveTextContent('10:00');
   });
 
   it('lets a frozen member in anyway with a reason, in Bosnian', async () => {
@@ -201,7 +215,6 @@ describe('scanning', () => {
     const card = await screen.findByRole('region', { name: 'Unknown card or code' });
     expect(within(card).getByText('Code: CARD-404')).toBeInTheDocument();
     expect(within(card).queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.getByRole('list')).toHaveTextContent('CARD-404');
   });
 
   it('shows when someone was already checked in', async () => {
@@ -305,5 +318,45 @@ describe('when the device check fails', () => {
 
     expect(screen.queryByLabelText('Name of this PC')).not.toBeInTheDocument();
     expect(await screen.findByLabelText('Scan a card or QR code')).toBeInTheDocument();
+  });
+});
+
+describe('recent scans', () => {
+  const fromOtherDesk: CheckinListItem = {
+    ...CHECKIN,
+    id: '019b1a2c-3d4e-7f00-8a00-000000000009',
+    result: 'denied',
+    reason: 'member_pending',
+    visitsLeftAfter: null,
+    at: '2026-12-27T08:15:00.000Z',
+    member: { name: 'Sam Smith', memberNumber: 7 },
+  };
+
+  it('shows today’s check-ins from the server, also those from another desk', async () => {
+    serverAnswers([
+      { ...CHECKIN, member: { name: 'Alex Morgan', memberNumber: 42 } },
+      fromOtherDesk,
+    ]);
+    renderScreen('en');
+
+    const list = await screen.findByRole('list');
+
+    expect(list).toHaveTextContent('Alex Morgan10:00Entry allowed');
+    expect(list).toHaveTextContent('Sam Smith09:15Not activated yet');
+    expect(recentCalls()[0]?.[1]).toMatchObject({
+      params: { query: { date: calendarToday(), limit: 5 } },
+    });
+  });
+
+  it('asks the server again after a scan', async () => {
+    client.api.POST.mockResolvedValue(answer(admitted));
+    renderScreen('en');
+    await screen.findByRole('textbox');
+    const before = recentCalls().length;
+
+    await scan('CARD-001');
+    await screen.findByRole('region', { name: 'Entry allowed' });
+
+    await waitFor(() => expect(recentCalls().length).toBeGreaterThan(before));
   });
 });

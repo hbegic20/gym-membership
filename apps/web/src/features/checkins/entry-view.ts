@@ -1,15 +1,13 @@
-import type { EntryResult } from '@gym/shared';
+import type { CheckinReason, CheckinResult, EntryResult } from '@gym/shared';
 
 export type EntryTone = 'ok' | 'warn' | 'denied' | 'pending' | 'repeat' | 'unknown';
 
+export function toneOf(result: CheckinResult | 'repeat', reason: CheckinReason | null): EntryTone {
+  return result === 'denied' && reason === 'member_pending' ? 'pending' : result;
+}
+
 export function entryTone({ decision, member }: EntryResult): EntryTone {
-  if (member === null) {
-    return 'unknown';
-  }
-  if (decision.result === 'denied' && decision.reason === 'member_pending') {
-    return 'pending';
-  }
-  return decision.result;
+  return member === null ? 'unknown' : toneOf(decision.result, decision.reason);
 }
 
 export function mayLetIn({ decision, checkin, member }: EntryResult): boolean {
