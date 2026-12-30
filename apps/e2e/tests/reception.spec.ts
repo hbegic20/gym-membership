@@ -62,6 +62,9 @@ for (const locale of LOCALES) {
     const admitted = page.getByRole('region', { name: t(locale, 'checkin.results.ok') });
     await expect(admitted).toContainText(paid.member.name);
     await expect(admitted).toContainText(t(locale, 'statuses.active'));
+    await expect(page.getByRole('region', { name: t(locale, 'checkin.recent') })).toContainText(
+      paid.member.name,
+    );
     await expectNoA11yViolations(page);
     expect(
       await page.evaluate(() => document.documentElement.scrollHeight <= window.innerHeight),
