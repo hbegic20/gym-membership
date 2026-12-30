@@ -1,41 +1,23 @@
 'use client';
 
-import { formatTime, type EntryResult } from '@gym/shared';
-import { Button, Card, cn, TextField } from '@gym/ui';
+import type { EntryResult } from '@gym/shared';
+import { Button, Card, TextField } from '@gym/ui';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { useCallback, useState } from 'react';
 import { ApiError, errorMessageKey } from '@/lib/api/errors';
-import { currentDeviceKey, scanCode, useCurrentDevice } from './api';
+import { currentDeviceKey, recentCheckinsKey, scanCode, useCurrentDevice } from './api';
 import { EntryCard } from './entry-card';
-import { entryTone, type EntryTone } from './entry-view';
 import { OverrideDialog } from './override-dialog';
 import { PairThisPc } from './pair-this-pc';
+import { RecentCheckins } from './recent-checkins';
 import { useScanner } from './use-scanner';
-
-const RECENT_LIMIT = 5;
-
-const RECENT_DOT: Record<EntryTone, string> = {
-  ok: 'bg-ok-dot',
-  warn: 'bg-warn-dot',
-  denied: 'bg-danger-dot',
-  pending: 'bg-accent',
-  repeat: 'bg-muted2',
-  unknown: 'bg-danger-dot',
-};
 
 type Shown =
   | { kind: 'waiting' }
   | { kind: 'checking'; key: string }
   | { kind: 'result'; key: string; code: string; result: EntryResult }
   | { kind: 'problem'; key: string; message: string };
-
-interface RecentScan {
-  key: string;
-  time: string;
-  label: string;
-  tone: EntryTone;
-}
 
 export function ReceptionScreen({ mayPair }: { mayPair: boolean }) {
   const t = useTranslations('checkin');
@@ -74,24 +56,15 @@ function ScanDesk() {
   const t = useTranslations();
   const queryClient = useQueryClient();
   const [shown, setShown] = useState<Shown>({ kind: 'waiting' });
-  const [recent, setRecent] = useState<RecentScan[]>([]);
   const [lettingIn, setLettingIn] = useState<EntryResult | null>(null);
 
-  const show = useCallback((code: string, result: EntryResult) => {
-    const key = crypto.randomUUID();
-    setShown({ kind: 'result', key, code, result });
-    setRecent((scans) =>
-      [
-        {
-          key,
-          time: formatTime(result.checkin?.at ?? new Date()),
-          label: result.member?.name ?? code,
-          tone: entryTone(result),
-        },
-        ...scans,
-      ].slice(0, RECENT_LIMIT),
-    );
-  }, []);
+  const show = useCallback(
+    (code: string, result: EntryResult) => {
+      setShown({ kind: 'result', key: crypto.randomUUID(), code, result });
+      void queryClient.invalidateQueries({ queryKey: recentCheckinsKey });
+    },
+    [queryClient],
+  );
 
   const onScan = useCallback(
     async (code: string) => {
@@ -154,35 +127,7 @@ function ScanDesk() {
         </div>
       </div>
 
-      {recent.length > 0 ? (
-        <section
-          aria-labelledby="recent-scans"
-          className="flex min-w-0 flex-col gap-2 lg:w-80 lg:shrink-0"
-        >
-          <h2 id="recent-scans" className="text-label text-muted uppercase">
-            {t('checkin.recent')}
-          </h2>
-          <ol className="flex flex-col gap-1">
-            {recent.map((scan) => (
-              <li
-                key={scan.key}
-                title={scan.label}
-                className="flex min-w-0 flex-col rounded-md border border-border bg-surface px-3 py-1.5"
-              >
-                <span className="truncate text-body-sm font-semibold text-ink">{scan.label}</span>
-                <span className="flex items-center gap-2 text-caption text-muted">
-                  <span
-                    aria-hidden="true"
-                    className={cn('size-2 shrink-0 rounded-pill', RECENT_DOT[scan.tone])}
-                  />
-                  <span className="text-code">{scan.time}</span>
-                  <span className="truncate">{t(`checkin.results.${scan.tone}`)}</span>
-                </span>
-              </li>
-            ))}
-          </ol>
-        </section>
-      ) : null}
+      <RecentCheckins />
 
       {lettingIn?.checkin && lettingIn.member ? (
         <OverrideDialog

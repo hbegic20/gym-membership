@@ -46,13 +46,13 @@ flowchart LR
    - initials (no photos yet), name, member number and `StatusBadge`;
    - the reason in the user's language, the plan and visits left.
 6. **`override-dialog.tsx`:** `ConfirmDialog` with the shared `overrideCheckinSchema` reason and a fresh idempotency key.
-7. **`reception-screen.tsx`:** composes the above and keeps the last five scans in memory.
+7. **`reception-screen.tsx`:** composes the above. **`recent-checkins.tsx`** shows today's last five check-ins from `GET /checkins` (learning note 024), refreshed after every scan and every 30 seconds.
 
 ## Why this way
 
 - **A queue instead of disabling the field** while a request runs: a member scanning right behind another must never be dropped.
 - **Pull focus back only on the first key** instead of after every blur: keyboard users can still reach "Let in anyway", and a scan never lands on a button.
-- **Recent scans in memory, not from the server:** `GET /checkins` doesn't exist yet. When it does, this list can come from it and survive a reload.
+- **Recent scans from the server, not from memory:** the list survives a reload, and two desks see the same entries. It shows only stored check-ins: unknown codes, repeats and lost connections appear on the big card only. Until Socket.IO arrives, another desk's scan shows up within 30 seconds.
 
 ## What could go wrong
 
