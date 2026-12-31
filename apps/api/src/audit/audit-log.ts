@@ -6,6 +6,7 @@ import type {
   Me,
   Member,
   Membership,
+  OfflineScan,
   Payment,
   Plan,
 } from '@gym/shared';
@@ -18,6 +19,7 @@ interface AuditSnapshots {
   device: Device;
   member: Member;
   membership: Membership;
+  offline_scan: OfflineScan;
   payment: Payment;
   plan: Plan;
   user: Pick<Me['user'], 'id' | 'role' | 'locale'>;
