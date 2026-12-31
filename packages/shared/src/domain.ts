@@ -46,7 +46,15 @@ export const REPEAT_WINDOW_SECONDS = 120;
 
 export const FEW_VISITS_LEFT = 2;
 
-export const OFFLINE_MAX_AGE_HOURS = 72;
+export const OFFLINE_MAX_AGE_HOURS = 7 * 24;
+
+export const OFFLINE_FUTURE_TOLERANCE_MINUTES = 5;
+
+export const OFFLINE_SHOWN = ['ok', 'warn', 'denied', 'unknown'] as const;
+export type OfflineShown = (typeof OFFLINE_SHOWN)[number];
+
+export const OFFLINE_OUTCOMES = ['ok', 'warn', 'denied', 'repeat', 'unknown'] as const;
+export type OfflineOutcome = (typeof OFFLINE_OUTCOMES)[number];
 
 export const LIMITS = {
   nameLength: 120,
