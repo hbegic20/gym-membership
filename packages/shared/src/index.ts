@@ -8,4 +8,5 @@ export * from './format/date';
 export * from './format/member-number';
 export * from './totp';
 export * from './scan-code';
+export * from './offline-code';
 export * from './schemas';

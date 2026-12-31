@@ -124,18 +124,21 @@ export const screenCodeSchema = z.object({
   expiresAt: instantSchema,
 });
 
+const sha256HexSchema = z.string().regex(/^[0-9a-f]{64}$/);
+
 export const offlineSnapshotEntrySchema = z.object({
   memberId: idSchema,
   memberNumber: z.int().min(1),
   name: z.string(),
   photoUrl: z.string().nullable(),
-  staticCodes: z.array(z.string()),
-  qrHandle: z.string().nullable(),
+  codeHashes: z.array(sha256HexSchema),
+  qrHandleHash: sha256HexSchema.nullable(),
   decision: entryDecisionSchema,
   membership: entryMembershipSchema.nullable(),
 });
 
 export const offlineSnapshotSchema = z.object({
+  gymId: idSchema,
   generatedAt: instantSchema,
   validOn: calendarDateSchema,
   entries: z.array(offlineSnapshotEntrySchema),
