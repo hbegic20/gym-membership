@@ -4,15 +4,27 @@ import {
   entryResultSchema,
   errorResponseSchema,
   idSchema,
+  offlineSnapshotSchema,
   overrideCheckinSchema,
   scanCheckinSchema,
   type CheckinList,
   type CheckinListQuery,
   type EntryResult,
+  type OfflineSnapshot,
   type OverrideCheckinInput,
   type ScanCheckinInput,
 } from '@gym/shared';
-import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Inject,
+  Param,
+  Post,
+  Query,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { DeviceToken, Roles } from '../../auth/access';
 import {
@@ -23,6 +35,7 @@ import {
   zodPipe,
 } from '../../validation/zod';
 import { CheckinListService } from './checkin-list.service';
+import { OfflineSnapshotService } from './offline-snapshot.service';
 import { OverrideService } from './override.service';
 import { ScanService } from './scan.service';
 
@@ -35,7 +48,21 @@ export class CheckinsController {
     @Inject(ScanService) private readonly scans: ScanService,
     @Inject(OverrideService) private readonly overrides: OverrideService,
     @Inject(CheckinListService) private readonly lists: CheckinListService,
+    @Inject(OfflineSnapshotService) private readonly snapshots: OfflineSnapshotService,
   ) {}
+
+  @DeviceToken('reception_pc')
+  @Get('offline-snapshot')
+  @Header('Cache-Control', 'no-store')
+  @ApiZodResponse(
+    200,
+    offlineSnapshotSchema,
+    'What a scan would answer now for every member with an active card or QR; codes as hashes',
+  )
+  @ApiZodResponse(401, errorResponseSchema, 'DEVICE_NOT_PAIRED')
+  snapshot(): Promise<OfflineSnapshot> {
+    return this.snapshots.snapshot();
+  }
 
   @Roles('owner', 'reception')
   @Get()

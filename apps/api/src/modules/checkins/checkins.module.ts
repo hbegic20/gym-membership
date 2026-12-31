@@ -5,6 +5,7 @@ import { CheckinsController } from './checkins.controller';
 import { CheckinsRepository } from './checkins.repository';
 import { CheckinService } from './checkins.service';
 import { EntryRecorder } from './entry-recorder';
+import { OfflineSnapshotService } from './offline-snapshot.service';
 import { OverrideService } from './override.service';
 import { ScanService } from './scan.service';
 import { UnknownCodeLimit } from './unknown-code-limit';
@@ -17,6 +18,7 @@ import { UnknownCodeLimit } from './unknown-code-limit';
     EntryRecorder,
     OverrideService,
     CheckinListService,
+    OfflineSnapshotService,
     CheckinsRepository,
     UnknownCodeLimit,
     { provide: CheckinService, useValue: new CheckinService() },

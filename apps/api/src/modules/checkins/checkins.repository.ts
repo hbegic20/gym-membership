@@ -16,6 +16,7 @@ import {
   type CheckinListItem,
   type CheckinListQuery,
   type CheckinMethod,
+  type PlanType,
   type CheckinReason,
   type CheckinResult,
   type CredentialType,
@@ -78,6 +79,32 @@ export interface CheckinPage {
 }
 
 export type HistoryChange = 'visit_used' | 'corrected';
+
+export interface SnapshotCredential {
+  memberId: string;
+  type: CredentialType;
+  code: string | null;
+  qrHandle: string | null;
+}
+
+export interface SnapshotMember {
+  id: string;
+  memberNumber: number;
+  name: string;
+  photoUrl: string | null;
+}
+
+export interface SnapshotPack extends EntryMembershipFacts {
+  memberId: string;
+  planName: string;
+  planType: PlanType;
+}
+
+export interface SnapshotRows {
+  credentials: SnapshotCredential[];
+  members: SnapshotMember[];
+  packs: SnapshotPack[];
+}
 
 const checkinColumns = {
   id: checkins.id,
@@ -205,6 +232,52 @@ export class CheckinsRepository {
       .where(and(eq(checkins.orgId, this.context.orgId), eq(checkins.overrideOf, id)))
       .limit(1);
     return row ? toCheckin(row) : null;
+  }
+
+  async snapshotRows(tx: Transaction): Promise<SnapshotRows> {
+    const active = and(eq(credentials.orgId, this.context.orgId), isNull(credentials.blockedAt));
+    const scannable = tx.select({ memberId: credentials.memberId }).from(credentials).where(active);
+    const credentialRows = await tx
+      .select({
+        memberId: credentials.memberId,
+        type: credentials.type,
+        code: credentials.code,
+        qrHandle: credentials.qrHandle,
+      })
+      .from(credentials)
+      .where(active);
+    const memberRows = await tx
+      .select({
+        id: members.id,
+        memberNumber: members.memberNumber,
+        name: members.name,
+        photoUrl: members.photoUrl,
+      })
+      .from(members)
+      .where(and(eq(members.orgId, this.context.orgId), inArray(members.id, scannable)));
+    const packRows = await tx
+      .select({
+        id: memberships.id,
+        memberId: memberships.memberId,
+        startsOn: memberships.startsOn,
+        endsOn: memberships.endsOn,
+        visitsLeft: memberships.visitsLeft,
+        frozenUntil: memberships.frozenUntil,
+        cancelledAt: memberships.cancelledAt,
+        createdAt: memberships.createdAt,
+        planName: plans.name,
+        planType: plans.type,
+      })
+      .from(memberships)
+      .innerJoin(plans, and(eq(plans.orgId, memberships.orgId), eq(plans.id, memberships.planId)))
+      .where(
+        and(
+          eq(memberships.orgId, this.context.orgId),
+          isNull(memberships.cancelledAt),
+          inArray(memberships.memberId, scannable),
+        ),
+      );
+    return { credentials: credentialRows, members: memberRows, packs: packRows };
   }
 
   async clock(tx: Transaction): Promise<ScanClock> {
