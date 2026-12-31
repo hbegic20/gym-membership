@@ -2,7 +2,14 @@ import { eq, sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { createDatabase, type Database, type DatabaseConnection } from '../src/client';
 import { newId } from '../src/schema/columns';
-import { auditLog, checkins, credentials, devices, membershipHistory } from '../src/schema';
+import {
+  auditLog,
+  checkins,
+  credentials,
+  devices,
+  membershipHistory,
+  offlineScans,
+} from '../src/schema';
 import { PG, rejectionOf } from './database-error';
 import { createFactories, type Factories } from './factories';
 
@@ -680,9 +687,91 @@ describe('append-only check-ins', () => {
   });
 
   it('rejects truncating check-ins', async () => {
-    const error = await rejectionOf(db().execute(sql`truncate checkins`));
+    const error = await rejectionOf(db().execute(sql`truncate checkins cascade`));
 
     expect(error.code).toBe(PG.appendOnly);
+  });
+});
+
+describe('offline scans', () => {
+  const HASH = 'a'.repeat(64);
+
+  async function offlineScan(
+    gym: Awaited<ReturnType<typeof gymWithDesk>>,
+    overrides: Partial<typeof offlineScans.$inferInsert> = {},
+  ) {
+    const checkin = await gym.scan({ offline: true });
+    const [row] = await db()
+      .insert(offlineScans)
+      .values({
+        orgId: gym.orgId,
+        deviceId: gym.device.id,
+        idempotencyKey: newId(),
+        scannedAt: new Date(),
+        scannedCodeHash: HASH,
+        memberId: gym.member.id,
+        checkinId: checkin.id,
+        shown: 'ok',
+        outcome: 'ok',
+        reason: 'active',
+        mismatch: false,
+        ...overrides,
+      })
+      .returning();
+    if (!row) {
+      throw new Error('The offline scan was not stored.');
+    }
+    return row;
+  }
+
+  it('rejects changing, deleting or truncating an offline scan', async () => {
+    const gym = await gymWithDesk();
+    const scan = await offlineScan(gym);
+
+    for (const statement of [
+      sql`update offline_scans set shown = 'denied' where id = ${scan.id}`,
+      sql`delete from offline_scans where id = ${scan.id}`,
+      sql`truncate offline_scans`,
+    ]) {
+      expect((await rejectionOf(db().execute(statement))).code).toBe(PG.appendOnly);
+    }
+  });
+
+  it.each<[string, Partial<typeof offlineScans.$inferInsert>, string]>([
+    ['a mismatch flag that disagrees', { mismatch: true }, 'offline_scans_mismatch_matches'],
+    [
+      'an unknown outcome with a member',
+      { outcome: 'unknown', reason: null, checkinId: null, mismatch: true },
+      'offline_scans_member_matches_outcome',
+    ],
+    [
+      'a repeat with a check-in',
+      { outcome: 'repeat', reason: null, mismatch: true },
+      'offline_scans_checkin_matches_outcome',
+    ],
+    [
+      'a code instead of a hash',
+      { scannedCodeHash: 'CARD-0001' },
+      'offline_scans_code_hash_format',
+    ],
+  ])('rejects %s', async (_case, overrides, constraint) => {
+    const gym = await gymWithDesk();
+
+    const error = await rejectionOf(offlineScan(gym, overrides));
+
+    expect(error).toMatchObject({ code: PG.checkViolation, constraint });
+  });
+
+  it('rejects a device of another gym', async () => {
+    const gymA = await gymWithDesk();
+    const gymB = await gymWithDesk();
+
+    const error = await rejectionOf(offlineScan(gymA, { deviceId: gymB.device.id }));
+
+    expect(error).toMatchObject({
+      code: PG.foreignKeyViolation,
+      constraint: 'offline_scans_device_same_org_fk',
+    });
   });
 });
 
@@ -806,6 +895,9 @@ describe('the gym_app role used by the API', () => {
     ],
     ['delete check-ins', (ids: Ids) => sql`delete from checkins where id = ${ids.checkin}`],
     ['truncate check-ins', () => sql`truncate checkins`],
+    ['update offline scans', () => sql`update offline_scans set mismatch = mismatch`],
+    ['delete offline scans', () => sql`delete from offline_scans`],
+    ['truncate offline scans', () => sql`truncate offline_scans`],
     ['delete credentials', (ids: Ids) => sql`delete from credentials where id = ${ids.card}`],
     ['truncate credentials', () => sql`truncate credentials`],
     ['delete devices', (ids: Ids) => sql`delete from devices where id = ${ids.device}`],

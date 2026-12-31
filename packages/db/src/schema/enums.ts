@@ -6,6 +6,8 @@ import {
   DEVICE_KINDS,
   LOCALES,
   MEMBER_STATUSES,
+  OFFLINE_OUTCOMES,
+  OFFLINE_SHOWN,
   PAYMENT_METHODS,
   PLAN_TYPES,
   USER_ROLES,
@@ -41,3 +43,7 @@ export const checkinMethodEnum = pgEnum('checkin_method', CHECKIN_METHODS);
 export const checkinResultEnum = pgEnum('checkin_result', CHECKIN_RESULTS);
 
 export const checkinReasonEnum = pgEnum('checkin_reason', CHECKIN_REASONS);
+
+export const offlineShownEnum = pgEnum('offline_shown', OFFLINE_SHOWN);
+
+export const offlineOutcomeEnum = pgEnum('offline_outcome', OFFLINE_OUTCOMES);

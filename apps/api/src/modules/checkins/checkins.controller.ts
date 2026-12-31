@@ -7,12 +7,16 @@ import {
   offlineSnapshotSchema,
   overrideCheckinSchema,
   scanCheckinSchema,
+  syncCheckinsResultSchema,
+  syncCheckinsSchema,
   type CheckinList,
   type CheckinListQuery,
   type EntryResult,
   type OfflineSnapshot,
   type OverrideCheckinInput,
   type ScanCheckinInput,
+  type SyncCheckinsInput,
+  type SyncCheckinsResult,
 } from '@gym/shared';
 import {
   Body,
@@ -36,6 +40,7 @@ import {
 } from '../../validation/zod';
 import { CheckinListService } from './checkin-list.service';
 import { OfflineSnapshotService } from './offline-snapshot.service';
+import { OfflineSyncService } from './offline-sync.service';
 import { OverrideService } from './override.service';
 import { ScanService } from './scan.service';
 
@@ -49,7 +54,22 @@ export class CheckinsController {
     @Inject(OverrideService) private readonly overrides: OverrideService,
     @Inject(CheckinListService) private readonly lists: CheckinListService,
     @Inject(OfflineSnapshotService) private readonly snapshots: OfflineSnapshotService,
+    @Inject(OfflineSyncService) private readonly syncs: OfflineSyncService,
   ) {}
+
+  @DeviceToken('reception_pc')
+  @Post('sync')
+  @HttpCode(200)
+  @ApiZodBody(syncCheckinsSchema)
+  @ApiZodResponse(
+    200,
+    syncCheckinsResultSchema,
+    'Per scan: what the server decided at the scan time and whether the PC showed otherwise, or an error code',
+  )
+  @ApiZodResponse(401, errorResponseSchema, 'DEVICE_NOT_PAIRED')
+  sync(@Body(zodPipe(syncCheckinsSchema)) input: SyncCheckinsInput): Promise<SyncCheckinsResult> {
+    return this.syncs.sync(input);
+  }
 
   @DeviceToken('reception_pc')
   @Get('offline-snapshot')

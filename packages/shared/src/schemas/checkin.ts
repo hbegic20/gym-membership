@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { CHECKIN_METHODS, CHECKIN_REASONS, CHECKIN_RESULTS, LIMITS } from '../domain';
+import {
+  CHECKIN_METHODS,
+  CHECKIN_REASONS,
+  CHECKIN_RESULTS,
+  LIMITS,
+  OFFLINE_OUTCOMES,
+  OFFLINE_SHOWN,
+} from '../domain';
 import { ERROR_CODES } from '../errors';
 import { memberStatusSchema } from './member';
 import { planTypeSchema } from './plan';
@@ -39,18 +46,16 @@ export const overrideCheckinSchema = z.strictObject({
   idempotencyKey: idempotencyKeySchema,
 });
 
-export const syncCheckinItemSchema = z.union([
-  z.strictObject({
-    idempotencyKey: idempotencyKeySchema,
-    scannedAt: instantSchema,
-    code: scannedCodeSchema,
-  }),
-  z.strictObject({
-    idempotencyKey: idempotencyKeySchema,
-    scannedAt: instantSchema,
-    memberId: idSchema,
-  }),
-]);
+export const offlineShownSchema = z.enum(OFFLINE_SHOWN);
+
+export const offlineOutcomeSchema = z.enum(OFFLINE_OUTCOMES);
+
+export const syncCheckinItemSchema = z.strictObject({
+  idempotencyKey: idempotencyKeySchema,
+  scannedAt: instantSchema,
+  code: scannedCodeSchema,
+  shown: offlineShownSchema,
+});
 
 export const syncCheckinsSchema = z.strictObject({
   items: z.array(syncCheckinItemSchema).min(1).max(LIMITS.syncBatchMax),
@@ -144,8 +149,26 @@ export const offlineSnapshotSchema = z.object({
   entries: z.array(offlineSnapshotEntrySchema),
 });
 
+export const offlineScanSchema = z.object({
+  id: idSchema,
+  deviceId: idSchema,
+  idempotencyKey: idempotencyKeySchema,
+  scannedAt: instantSchema,
+  memberId: idSchema.nullable(),
+  checkinId: idSchema.nullable(),
+  shown: offlineShownSchema,
+  outcome: offlineOutcomeSchema,
+  reason: checkinReasonSchema.nullable(),
+  mismatch: z.boolean(),
+});
+
 export const syncCheckinOutcomeSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('result'), result: entryResultSchema, mismatch: z.boolean() }),
+  z.object({
+    kind: z.literal('synced'),
+    outcome: offlineOutcomeSchema,
+    reason: checkinReasonSchema.nullable(),
+    mismatch: z.boolean(),
+  }),
   z.object({ kind: z.literal('error'), code: z.enum(ERROR_CODES) }),
 ]);
 
@@ -177,3 +200,4 @@ export type OfflineSnapshotEntry = z.infer<typeof offlineSnapshotEntrySchema>;
 export type OfflineSnapshot = z.infer<typeof offlineSnapshotSchema>;
 export type SyncCheckinOutcome = z.infer<typeof syncCheckinOutcomeSchema>;
 export type SyncCheckinsResult = z.infer<typeof syncCheckinsResultSchema>;
+export type OfflineScan = z.infer<typeof offlineScanSchema>;

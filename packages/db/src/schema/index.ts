@@ -8,4 +8,5 @@ export * from './payments';
 export * from './devices';
 export * from './credentials';
 export * from './checkins';
+export * from './offline-scans';
 export * from './audit';

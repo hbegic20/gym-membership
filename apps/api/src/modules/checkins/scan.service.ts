@@ -1,5 +1,11 @@
 import type { Database, Transaction } from '@gym/db';
-import { parseScanCode, type EntryResult, type Member, type ScanCheckinInput } from '@gym/shared';
+import {
+  parseScanCode,
+  type EntryResult,
+  type Member,
+  type ScanCheckinInput,
+  type ScanCode,
+} from '@gym/shared';
 import { Inject, Injectable } from '@nestjs/common';
 import { RequestContext } from '../../context/request-context';
 import { QrSecretCipher, UnreadableQrSecretError } from '../../crypto/qr-secret-cipher';
@@ -16,13 +22,15 @@ import { checkCode, type ScannedCode } from './code-check';
 import { entryMember, EntryRecorder } from './entry-recorder';
 import { UnknownCodeLimit } from './unknown-code-limit';
 
-const UNKNOWN_CODE: EntryResult = {
-  decision: { result: 'denied', reason: null },
+export type ReadableScanCode = Exclude<ScanCode, { kind: 'invalid' }>;
+
+export const UNKNOWN_CODE: EntryResult = Object.freeze({
+  decision: Object.freeze({ result: 'denied' as const, reason: null }),
   checkin: null,
   repeatOf: null,
   member: null,
   membership: null,
-};
+});
 
 @Injectable()
 export class ScanService {
@@ -43,74 +51,96 @@ export class ScanService {
       throw new AppError('RATE_LIMITED', 429, 'Too many unknown codes from this device.');
     }
     const scanned = parseScanCode(input.code);
-    if (scanned.kind === 'invalid') {
-      return this.unknownCode(deviceId);
+    const result =
+      scanned.kind === 'invalid'
+        ? UNKNOWN_CODE
+        : await this.db.transaction((tx) => this.scanIn(tx, scanned, input.idempotencyKey, null));
+    if (result === UNKNOWN_CODE) {
+      this.unknownCodes.recordUnknown(deviceId);
     }
-    return this.db.transaction(async (tx) => {
-      const found = await this.checkins.findCredential(tx, scanned);
-      if (!found) {
-        return this.unknownCode(deviceId);
+    return result;
+  }
+
+  async scanIn(
+    tx: Transaction,
+    scanned: ReadableScanCode,
+    idempotencyKey: string,
+    scannedAt: Date | null,
+  ): Promise<EntryResult> {
+    const deviceId = this.deviceId();
+    const found = await this.checkins.findCredential(tx, scanned);
+    if (!found) {
+      return UNKNOWN_CODE;
+    }
+    const member = await this.members.findForUpdate(tx, found.memberId);
+    if (!member) {
+      throw new Error(`Credential ${found.id} points at a member that does not exist.`);
+    }
+    const credential = await this.checkins.credentialById(tx, found.id);
+    if (!credential || credential.memberId !== member.id) {
+      throw new Error(`Credential ${found.id} changed member while it was being scanned.`);
+    }
+    const earlier = await this.checkins.findByIdempotencyKey(tx, idempotencyKey);
+    if (earlier) {
+      if (scannedAt && !(earlier.offline && earlier.at === scannedAt.toISOString())) {
+        throw new AppError(
+          'IDEMPOTENCY_KEY_REUSED',
+          409,
+          'This idempotency key was already used for another scan.',
+        );
       }
-      const member = await this.members.findForUpdate(tx, found.memberId);
-      if (!member) {
-        throw new Error(`Credential ${found.id} points at a member that does not exist.`);
-      }
-      const credential = await this.checkins.credentialById(tx, found.id);
-      if (!credential || credential.memberId !== member.id) {
-        throw new Error(`Credential ${found.id} changed member while it was being scanned.`);
-      }
-      const earlier = await this.checkins.findByIdempotencyKey(tx, input.idempotencyKey);
-      if (earlier) {
-        return this.replay(tx, earlier, credential, member);
-      }
-      const clock = await this.checkins.clock(tx);
-      const scannedCode: ScannedCode =
-        scanned.kind === 'qr' ? { kind: 'qr', code: scanned.code } : { kind: 'static' };
-      const code = await checkCode(
-        { blocked: credential.blocked, readSecret: () => this.qrSecretOf(credential) },
-        scannedCode,
-        clock.now,
-      );
-      const nearest = await this.checkins.nearestAdmitted(tx, member.id, clock.now);
-      const evaluation = this.rules.evaluate({
-        at: clock.now,
-        today: clock.today,
-        graceDays: clock.graceDays,
-        code,
-        nearestAdmittedAt: nearest ? new Date(nearest.at) : null,
-        memberships: await this.checkins.memberships(tx, member.id),
-        override: false,
-      });
-      if (evaluation.decision.result === 'repeat') {
-        return {
-          decision: evaluation.decision,
-          checkin: null,
-          repeatOf: nearest,
-          member: entryMember(member),
-          membership: await this.checkins.entryMembership(tx, member.id, clock.today, null),
-        };
-      }
-      const checkin = await this.entries.record(tx, evaluation, {
-        memberId: member.id,
-        credentialId: credential.id,
-        deviceId,
-        staffId: null,
-        method: credential.type,
-        idempotencyKey: input.idempotencyKey,
-      });
+      return this.replay(tx, earlier, credential, member);
+    }
+    const clock = await this.checkins.clock(tx);
+    const at = scannedAt ?? clock.now;
+    const day = scannedAt ? await this.checkins.dayOf(tx, scannedAt) : clock.today;
+    const scannedCode: ScannedCode =
+      scanned.kind === 'qr' ? { kind: 'qr', code: scanned.code } : { kind: 'static' };
+    const code = await checkCode(
+      { blocked: credential.blocked, readSecret: () => this.qrSecretOf(credential) },
+      scannedCode,
+      at,
+    );
+    const nearest = await this.checkins.nearestAdmitted(tx, member.id, at);
+    const evaluation = this.rules.evaluate({
+      at,
+      today: day,
+      graceDays: clock.graceDays,
+      code,
+      nearestAdmittedAt: nearest ? new Date(nearest.at) : null,
+      memberships: await this.checkins.memberships(tx, member.id),
+      override: false,
+    });
+    if (evaluation.decision.result === 'repeat') {
       return {
         decision: evaluation.decision,
-        checkin,
-        repeatOf: null,
-        member: entryMember(await this.entries.refreshStatus(tx, member, clock)),
-        membership: await this.checkins.entryMembership(
-          tx,
-          member.id,
-          clock.today,
-          evaluation.visit?.membershipId ?? null,
-        ),
+        checkin: null,
+        repeatOf: nearest,
+        member: entryMember(member),
+        membership: await this.checkins.entryMembership(tx, member.id, clock.today, null),
       };
+    }
+    const checkin = await this.entries.record(tx, evaluation, {
+      memberId: member.id,
+      credentialId: credential.id,
+      deviceId,
+      staffId: null,
+      method: credential.type,
+      idempotencyKey,
+      ...(scannedAt ? { at: scannedAt, offline: true } : {}),
     });
+    return {
+      decision: evaluation.decision,
+      checkin,
+      repeatOf: null,
+      member: entryMember(await this.entries.refreshStatus(tx, member, clock)),
+      membership: await this.checkins.entryMembership(
+        tx,
+        member.id,
+        clock.today,
+        evaluation.visit?.membershipId ?? null,
+      ),
+    };
   }
 
   private async replay(
@@ -143,11 +173,6 @@ export class ScanService {
         null,
       ),
     };
-  }
-
-  private unknownCode(deviceId: string): EntryResult {
-    this.unknownCodes.recordUnknown(deviceId);
-    return UNKNOWN_CODE;
   }
 
   private qrSecretOf(credential: ScannedCredentialRow): Uint8Array {

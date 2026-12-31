@@ -29,6 +29,280 @@
         ]
       }
     },
+    "/api/v1/checkins/sync": {
+      "post": {
+        "operationId": "CheckinsController_sync",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "items": {
+                    "minItems": 1,
+                    "maxItems": 200,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "idempotencyKey": {
+                          "type": "string",
+                          "minLength": 8,
+                          "maxLength": 128
+                        },
+                        "scannedAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+                        },
+                        "code": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 64
+                        },
+                        "shown": {
+                          "type": "string",
+                          "enum": [
+                            "ok",
+                            "warn",
+                            "denied",
+                            "unknown"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "idempotencyKey",
+                        "scannedAt",
+                        "code",
+                        "shown"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "items"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Per scan: what the server decided at the scan time and whether the PC showed otherwise, or an error code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "idempotencyKey": {
+                            "type": "string",
+                            "minLength": 8,
+                            "maxLength": 128
+                          },
+                          "outcome": {
+                            "oneOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "synced"
+                                    ]
+                                  },
+                                  "outcome": {
+                                    "type": "string",
+                                    "enum": [
+                                      "ok",
+                                      "warn",
+                                      "denied",
+                                      "repeat",
+                                      "unknown"
+                                    ]
+                                  },
+                                  "reason": {
+                                    "nullable": true,
+                                    "type": "string",
+                                    "enum": [
+                                      "active",
+                                      "expiring_soon",
+                                      "in_grace_period",
+                                      "few_visits_left",
+                                      "member_pending",
+                                      "membership_frozen",
+                                      "membership_expired",
+                                      "no_visits_left",
+                                      "code_blocked",
+                                      "code_expired",
+                                      "staff_override"
+                                    ]
+                                  },
+                                  "mismatch": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "outcome",
+                                  "reason",
+                                  "mismatch"
+                                ],
+                                "additionalProperties": false
+                              },
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": [
+                                      "error"
+                                    ]
+                                  },
+                                  "code": {
+                                    "type": "string",
+                                    "enum": [
+                                      "VALIDATION_FAILED",
+                                      "BAD_REQUEST",
+                                      "UNAUTHENTICATED",
+                                      "FORBIDDEN",
+                                      "NOT_FOUND",
+                                      "REFERENCE_NOT_FOUND",
+                                      "CONFLICT",
+                                      "PAYMENT_ALREADY_STORNOED",
+                                      "INVALID_STORNO",
+                                      "STORNO_NOT_ALLOWED",
+                                      "STORNO_NOT_LATEST",
+                                      "PAYMENT_NOT_FOUND",
+                                      "PAYMENT_AMOUNT_MISMATCH",
+                                      "MEMBER_NOT_FOUND",
+                                      "PLAN_NOT_FOUND",
+                                      "PLAN_NAME_TAKEN",
+                                      "PLAN_ARCHIVED",
+                                      "CREDENTIAL_NOT_FOUND",
+                                      "CREDENTIAL_CODE_TAKEN",
+                                      "CREDENTIAL_TYPE_ACTIVE",
+                                      "CHECKIN_NOT_FOUND",
+                                      "CHECKIN_NOT_OVERRIDABLE",
+                                      "CHECKIN_ALREADY_OVERRIDDEN",
+                                      "DEVICE_NOT_FOUND",
+                                      "DEVICE_NOT_PAIRED",
+                                      "SCREEN_CODE_EXPIRED",
+                                      "SYNC_ITEM_TOO_OLD",
+                                      "SYNC_ITEM_IN_FUTURE",
+                                      "QR_NOT_ISSUED",
+                                      "QR_UNREADABLE",
+                                      "IDEMPOTENCY_KEY_REUSED",
+                                      "PAYLOAD_TOO_LARGE",
+                                      "RATE_LIMITED",
+                                      "SERVICE_UNAVAILABLE",
+                                      "INTERNAL_ERROR"
+                                    ]
+                                  }
+                                },
+                                "required": [
+                                  "kind",
+                                  "code"
+                                ],
+                                "additionalProperties": false
+                              }
+                            ]
+                          }
+                        },
+                        "required": [
+                          "idempotencyKey",
+                          "outcome"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "DEVICE_NOT_PAIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "code": {
+                      "type": "string",
+                      "enum": [
+                        "VALIDATION_FAILED",
+                        "BAD_REQUEST",
+                        "UNAUTHENTICATED",
+                        "FORBIDDEN",
+                        "NOT_FOUND",
+                        "REFERENCE_NOT_FOUND",
+                        "CONFLICT",
+                        "PAYMENT_ALREADY_STORNOED",
+                        "INVALID_STORNO",
+                        "STORNO_NOT_ALLOWED",
+                        "STORNO_NOT_LATEST",
+                        "PAYMENT_NOT_FOUND",
+                        "PAYMENT_AMOUNT_MISMATCH",
+                        "MEMBER_NOT_FOUND",
+                        "PLAN_NOT_FOUND",
+                        "PLAN_NAME_TAKEN",
+                        "PLAN_ARCHIVED",
+                        "CREDENTIAL_NOT_FOUND",
+                        "CREDENTIAL_CODE_TAKEN",
+                        "CREDENTIAL_TYPE_ACTIVE",
+                        "CHECKIN_NOT_FOUND",
+                        "CHECKIN_NOT_OVERRIDABLE",
+                        "CHECKIN_ALREADY_OVERRIDDEN",
+                        "DEVICE_NOT_FOUND",
+                        "DEVICE_NOT_PAIRED",
+                        "SCREEN_CODE_EXPIRED",
+                        "SYNC_ITEM_TOO_OLD",
+                        "SYNC_ITEM_IN_FUTURE",
+                        "QR_NOT_ISSUED",
+                        "QR_UNREADABLE",
+                        "IDEMPOTENCY_KEY_REUSED",
+                        "PAYLOAD_TOO_LARGE",
+                        "RATE_LIMITED",
+                        "SERVICE_UNAVAILABLE",
+                        "INTERNAL_ERROR"
+                      ]
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "details": {},
+                    "requestId": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "code",
+                    "message"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": [
+          "checkins"
+        ]
+      }
+    },
     "/api/v1/checkins/offline-snapshot": {
       "get": {
         "operationId": "CheckinsController_snapshot",

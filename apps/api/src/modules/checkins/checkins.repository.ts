@@ -2,8 +2,10 @@ import {
   checkins,
   credentials,
   DEFAULT_ORGANIZATION_SETTINGS,
+  devices,
   members,
   membershipHistory,
+  offlineScans,
   memberships,
   organizations,
   plans,
@@ -18,6 +20,7 @@ import {
   type CheckinMethod,
   type PlanType,
   type CheckinReason,
+  type OfflineScan,
   type CheckinResult,
   type CredentialType,
   type EntryMembership,
@@ -57,7 +60,15 @@ export interface NewCheckin {
   idempotencyKey: string;
   overrideOf?: string;
   overrideReason?: string;
+  at?: Date;
+  offline?: boolean;
 }
+
+export type OfflineScanRecord = OfflineScan & { scannedCodeHash: string };
+
+export type NewOfflineScan = Omit<OfflineScanRecord, 'id' | 'deviceId' | 'scannedAt'> & {
+  scannedAt: Date;
+};
 
 export interface OverridableCheckin {
   id: string;
@@ -130,6 +141,26 @@ const membershipColumns = {
   frozenUntil: memberships.frozenUntil,
   cancelledAt: memberships.cancelledAt,
 };
+
+const offlineScanColumns = {
+  id: offlineScans.id,
+  deviceId: offlineScans.deviceId,
+  idempotencyKey: offlineScans.idempotencyKey,
+  scannedAt: offlineScans.scannedAt,
+  scannedCodeHash: offlineScans.scannedCodeHash,
+  memberId: offlineScans.memberId,
+  checkinId: offlineScans.checkinId,
+  shown: offlineScans.shown,
+  outcome: offlineScans.outcome,
+  reason: offlineScans.reason,
+  mismatch: offlineScans.mismatch,
+};
+
+type OfflineScanRow = Omit<OfflineScanRecord, 'scannedAt'> & { scannedAt: Date };
+
+function toOfflineScan(row: OfflineScanRow): OfflineScanRecord {
+  return { ...row, scannedAt: row.scannedAt.toISOString() };
+}
 
 type CheckinRow = Omit<Checkin, 'at'> & { at: Date };
 type MembershipRow = Omit<Membership, 'cancelledAt'> & { cancelledAt: Date | null };
@@ -278,6 +309,47 @@ export class CheckinsRepository {
         ),
       );
     return { credentials: credentialRows, members: memberRows, packs: packRows };
+  }
+
+  async dayOf(tx: Transaction, at: Date): Promise<string> {
+    const [row] = await tx
+      .select({
+        day: sql<string>`(${at.toISOString()}::timestamptz at time zone ${organizations.timeZone})::date::text`,
+      })
+      .from(organizations)
+      .where(eq(organizations.id, this.context.orgId));
+    if (!row) {
+      throw new Error('The gym of the request context does not exist.');
+    }
+    return row.day;
+  }
+
+  async findOfflineScan(tx: Transaction, key: string): Promise<OfflineScanRecord | null> {
+    const [row] = await tx
+      .select(offlineScanColumns)
+      .from(offlineScans)
+      .where(and(eq(offlineScans.orgId, this.context.orgId), eq(offlineScans.idempotencyKey, key)))
+      .limit(1);
+    return row ? toOfflineScan(row) : null;
+  }
+
+  async insertOfflineScan(tx: Transaction, values: NewOfflineScan): Promise<OfflineScanRecord> {
+    const rows = await tx
+      .insert(offlineScans)
+      .values({ ...values, orgId: this.context.orgId, deviceId: this.requiredDeviceId() })
+      .returning(offlineScanColumns);
+    return toOfflineScan(single(rows, 'an offline scan'));
+  }
+
+  async devicePairedAt(tx: Transaction): Promise<Date> {
+    const [row] = await tx
+      .select({ createdAt: devices.createdAt })
+      .from(devices)
+      .where(and(eq(devices.orgId, this.context.orgId), eq(devices.id, this.requiredDeviceId())));
+    if (!row) {
+      throw new Error('The device of the request context does not exist.');
+    }
+    return row.createdAt;
   }
 
   async clock(tx: Transaction): Promise<ScanClock> {
@@ -453,6 +525,14 @@ export class CheckinsRepository {
       select previous.at, previous.id from ${checkins} as previous
       where previous.org_id = ${this.context.orgId} and previous.id = ${id}::uuid
     )`;
+  }
+
+  private requiredDeviceId(): string {
+    const deviceId = this.context.deviceId;
+    if (!deviceId) {
+      throw new Error('An offline scan needs a paired device in the request context.');
+    }
+    return deviceId;
   }
 
   private ofMember(memberId: string): SQL | undefined {

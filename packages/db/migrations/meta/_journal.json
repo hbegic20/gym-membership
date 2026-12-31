@@ -71,6 +71,20 @@
       "when": 1798205230202,
       "tag": "0009_checkin_guards",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1798706571724,
+      "tag": "0010_offline_scans",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798706572719,
+      "tag": "0011_offline_scan_guards",
+      "breakpoints": true
     }
   ]
 }

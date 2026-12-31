@@ -515,11 +515,11 @@ describe('check-ins', () => {
       idempotencyKey: `${key}-${index}`,
       scannedAt,
       code: '12345678',
+      shown: 'ok',
     });
-    const byMember = { idempotencyKey: `${key}-m`, scannedAt, memberId: ID };
 
-    it('accepts a batch that mixes scanned codes and members', () => {
-      expect(syncCheckinsSchema.safeParse({ items: [byCode(1), byMember] }).success).toBe(true);
+    it('accepts a scanned code with what the PC showed', () => {
+      expect(syncCheckinsSchema.safeParse({ items: [byCode(1)] }).success).toBe(true);
     });
 
     it.each([
@@ -533,41 +533,37 @@ describe('check-ins', () => {
     });
 
     it.each([
-      ['both a code and a member', { ...byCode(1), memberId: ID }],
-      ['neither a code nor a member', { idempotencyKey: key, scannedAt }],
+      ['no code', { idempotencyKey: key, scannedAt, shown: 'ok' }],
+      ['nothing about what the PC showed', { idempotencyKey: key, scannedAt, code: '12345678' }],
+      ['a shown result the PC cannot show', { ...byCode(1), shown: 'repeat' }],
       ['a time without an offset', { ...byCode(1), scannedAt: '2026-12-24T10:00:00' }],
-      ['a server-owned field', { ...byMember, orgId: OTHER_ID }],
+      ['a member instead of a code', { ...byCode(1), memberId: ID }],
+      ['a server-owned field', { ...byCode(1), orgId: OTHER_ID }],
     ])('rejects an item with %s', (_label, item) => {
       expect(syncCheckinsSchema.safeParse({ items: [item] }).success).toBe(false);
     });
 
     it('rejects extra fields on the batch itself', () => {
-      expect(syncCheckinsSchema.safeParse({ items: [byMember], deviceId: ID }).success).toBe(false);
+      expect(syncCheckinsSchema.safeParse({ items: [byCode(1)], deviceId: ID }).success).toBe(
+        false,
+      );
     });
 
-    it('reports a result or a known error code per item', () => {
+    it('reports what the server decided or a known error code per item', () => {
       const outcome = {
         items: [
-          {
-            idempotencyKey: key,
-            outcome: { kind: 'error', code: 'SYNC_ITEM_TOO_OLD' },
-          },
+          { idempotencyKey: key, outcome: { kind: 'error', code: 'SYNC_ITEM_TOO_OLD' } },
           {
             idempotencyKey: `${key}-2`,
+            outcome: { kind: 'synced', outcome: 'repeat', reason: null, mismatch: true },
+          },
+          {
+            idempotencyKey: `${key}-3`,
             outcome: {
-              kind: 'result',
-              mismatch: true,
-              result: {
-                decision: {
-                  result: 'denied',
-                  reason: 'membership_expired',
-                  daysOverdue: 3,
-                },
-                checkin: null,
-                repeatOf: null,
-                member: null,
-                membership: null,
-              },
+              kind: 'synced',
+              outcome: 'denied',
+              reason: 'membership_expired',
+              mismatch: false,
             },
           },
         ],
@@ -576,12 +572,7 @@ describe('check-ins', () => {
       expect(syncCheckinsResultSchema.safeParse(outcome).success).toBe(true);
       expect(
         syncCheckinsResultSchema.safeParse({
-          items: [
-            {
-              idempotencyKey: key,
-              outcome: { kind: 'error', code: 'SOMETHING_ELSE' },
-            },
-          ],
+          items: [{ idempotencyKey: key, outcome: { kind: 'error', code: 'NOT_A_CODE' } }],
         }).success,
       ).toBe(false);
     });
